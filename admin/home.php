@@ -244,6 +244,23 @@ list.addEventListener('submit', async (e) => {
   say('保存しました', true);
 });
 
+// プレビュー内のリンクは「移動」させない。中で「アクセス」などを押しても スクロールしたり
+// 画面が崩れたりしない (でも プレビューの スクロールや スイッチは 普通に使える)。
+(function () {
+  const frame = document.getElementById('preview');
+  if (!frame) return;
+  function lockLinks() {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc || doc.__linksLocked) return;
+      doc.__linksLocked = true;
+      doc.addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); }, true);
+    } catch (_) { /* 読み込み中などは無視 */ }
+  }
+  frame.addEventListener('load', lockLinks);
+  lockLinks();
+})();
+
 // プレビューは PC の幅のまま縮小して見せる
 function fitPreview() {
   const box = document.getElementById('previewBox');

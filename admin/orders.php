@@ -129,16 +129,21 @@ function agoLabel(o) {
   return `<span class="order-ago${late ? ' is-late' : ''}">${late ? '⏱ ' : ''}${text}</span>`;
 }
 
+// 注文の中身を 見出しごとに分けて見せる (注文 / 味 / スープ / 辛さ / 具材 / 抜き)
 function bowlLines(o) {
   return o.bowls.map(b => {
-    const added   = b.items.filter(i => i.action === 'added').map(i => `${esc(i.ingredient_name)}×${i.quantity}`);
-    const removed = b.items.filter(i => i.action === 'removed').map(i => esc(i.ingredient_name));
-    return `<li><div>
-        <b>${esc(b.menu_name)} ×${b.quantity}</b>
-        <div class="caption">${esc(b.soup_name)}・${b.has_soup ? 'スープあり' : 'スープなし'}${b.spice_name ? '・' + esc(b.spice_name) : ''}</div>
-        ${added.length ? `<div class="caption">＋ ${added.join('、')}</div>` : ''}
-        ${removed.length ? `<div class="caption">− ${removed.join('、')} 抜き</div>` : ''}
-      </div></li>`;
+    const added   = b.items.filter(i => i.action === 'added')
+      .map(i => `<span class="od-ing">${esc(i.ingredient_name)}×${i.quantity}</span>`).join('');
+    const removed = b.items.filter(i => i.action === 'removed').map(i => esc(i.ingredient_name)).join('、');
+    const row = (k, v, cls = '') => `<div class="od-row"><span class="od-k">${k}</span><span class="od-v ${cls}">${v}</span></div>`;
+    return `<div class="od-bowl">
+      ${row('注文', `<b>${esc(b.menu_name)} ×${b.quantity}</b>`)}
+      ${row('味', esc(b.soup_name))}
+      ${row('スープ', b.has_soup ? 'あり' : 'なし', b.has_soup ? 'od-yes' : 'od-no')}
+      ${b.spice_name ? row('辛さ', esc(b.spice_name)) : ''}
+      ${added ? row('具材', `<span class="od-ings">${added}</span>`) : ''}
+      ${removed ? row('抜き', removed, 'od-no') : ''}
+    </div>`;
   }).join('');
 }
 
@@ -176,7 +181,7 @@ function orderCard(o) {
           <span class="order-caret" aria-hidden="true"></span>
         </summary>
         <div class="order-detail">
-          <ul class="list">${bowlLines(o)}</ul>
+          <div class="od-list">${bowlLines(o)}</div>
           ${o.drinks && o.drinks.length ? `<ul class="list">${o.drinks.map(d => `<li class="caption">${esc(d.name)} ×${d.quantity}</li>`).join('')}</ul>` : ''}
           ${o.allergy_note ? `<p class="caption text-chili"><b>アレルギー：${esc(o.allergy_note)}</b></p>` : ''}
           ${o.note ? `<p class="caption">備考：${esc(o.note)}</p>` : ''}

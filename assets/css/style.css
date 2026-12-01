@@ -386,6 +386,20 @@ a.card-bowl:hover .pick .arrow { background: rgba(255, 255, 255, .2); }
 .order-detail .caption { font-size: 14px; color: var(--ink); }
 .order-detail .list .caption { color: var(--muted); }
 .order-clear-bar { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: 2px; }
+/* 開いた注文だけ伸びる (隣のカードは一緒に大きくならない) */
+#orderList { align-items: start; }
+/* 注文の中身を 見出しごとに分けて表示 (注文 / 味 / スープ / 辛さ / 具材 / 抜き) */
+.od-list { display: grid; gap: 4px; }
+.od-bowl { display: grid; gap: 6px; padding: 12px 0; border-top: 1px dashed var(--line); }
+.od-bowl:first-child { border-top: 0; padding-top: 2px; }
+.od-row { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: baseline; }
+.od-k { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+.od-v { font-size: 15px; color: var(--ink); min-width: 0; }
+.od-v b { font-size: 16px; }
+.od-v.od-yes { color: var(--green-ink); font-weight: 800; }
+.od-v.od-no { color: var(--chili); font-weight: 800; }
+.od-ings { display: grid; gap: 2px; }
+.od-ing { display: block; }
 
 /* simple list (cart rows, transactions) */
 .list { list-style: none; margin: 0; padding: 0; }
@@ -1014,7 +1028,6 @@ a.b-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); t
 .he-preview-box iframe {
   width: 1200px; height: calc(72vh / var(--scale)); border: 0;
   transform: scale(var(--scale)); transform-origin: 0 0;
-  pointer-events: none;   /* プレビューは見るだけ (中のリンクを押して崩れないように)。操作は「新しいタブで開く」 */
 }
 @media (min-width: 1000px) {
   .he-page { max-width: 1280px; }
