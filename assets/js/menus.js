@@ -11,9 +11,19 @@ const MENU_CATS = [
 
 const LIMITED_MARK = '【期間限定】';
 
+// メニューの写真 → ハートのどんぶり版 (assets/images/menus/heart/ に同じ名前であるとき) [Zan]
+//   ない写真 (お店があとから入れた写真など) は 元の写真のまま
+function heartPhoto(url) {
+  return /assets\/images\/menus\/[^/?]+\.jpg/.test(url) ? url.replace('/menus/', '/menus/heart/') + (url.includes('?') ? '&' : '?') + 'h=8' : url;
+}
+
 function menuCard(m) {
+  const heart = m.image_url ? heartPhoto(m.image_url) : '';
   const media = m.image_url
-    ? `<img src="${esc(m.image_url)}" alt="${esc(m.name)}" onerror="this.closest('.card-media').classList.add('no-img');this.remove()">`
+    ? `<img src="${esc(heart)}" alt="${esc(m.name)}"`
+      + (heart !== m.image_url
+        ? ` onerror="if(!this.dataset.orig){this.dataset.orig=1;this.src='${esc(m.image_url)}'}else{this.closest('.card-media').classList.add('no-img');this.remove()}">`
+        : ` onerror="this.closest('.card-media').classList.add('no-img');this.remove()">`)
     : '';
   const ribbon = m.name.includes('期間限定') ? '<span class="ribbon">期間限定</span>' : '';
   const name = esc(m.name.replace(LIMITED_MARK, ''));
@@ -46,7 +56,8 @@ function menuCard(m) {
 }
 
 // すべて / 麻辣湯 / … / 自分で作る (メニューがないカテゴリは出さない)
-function menuChips(menus, active) {
+// hasDrinks = 販売中のドリンクがあるか → あれば「ドリンク」も カテゴリに出す (?cat=drink) [Myat]
+function menuChips(menus, active, hasDrinks = false) {
   const dishes = menus.filter(m => !m.is_custom);
   const chip = (href, label, on) => `<a class="chip ${on ? 'is-selected' : ''}" href="${href}"${on ? ' aria-current="true"' : ''}>${esc(label)}</a>`;
   const custom = menus.find(m => m.is_custom && m.is_available);
@@ -54,6 +65,7 @@ function menuChips(menus, active) {
     <div class="chip-row">
       ${chip('menu.php', 'すべて', !active)}
       ${MENU_CATS.filter(c => dishes.some(c.match)).map(c => chip(`menu.php?cat=${c.key}`, c.label, active === c.key)).join('')}
+      ${hasDrinks ? chip('menu.php?cat=drink', '🥤 ドリンク', active === 'drink') : ''}
       ${custom ? chip('customize.php', '自分で作る', false) : ''}
     </div>`;
 }
