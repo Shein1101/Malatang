@@ -893,6 +893,41 @@ a.b-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); t
 .cz-price .btn-block { min-height: 54px; }
 .cz-price .btn-block svg { flex: none; }
 
+/* 合計 + カートに追加 — デスクトップは縦並び、スマホは画面下に固定 (ドックの上) */
+.cz-bar { display: grid; gap: 14px; }
+@media (max-width: 1023px) {
+  .cz-bar {
+    position: fixed; left: 0; right: 0; bottom: var(--tabbar-h); z-index: 55;
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px;
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+    color: #fff; background: var(--forest);
+    border-radius: 20px 20px 0 0; box-shadow: 0 -18px 40px -22px rgba(0, 0, 0, .5);
+  }
+  .cz-bar .total-row { min-width: 0; margin: 0; padding: 0; border-top: 0; gap: 8px; justify-content: flex-start; color: #fff; }
+  .cz-bar .total-row > span:first-child { color: rgba(255, 255, 255, .8); font-size: 13px; }
+  .cz-bar .price-lg { font-size: 26px; color: #fff; }
+  .cz-bar #addToCart { width: auto; min-width: 0; min-height: 50px; padding: 0 16px; white-space: nowrap; gap: 0; }
+  .cz-bar #addToCart .arrow { display: none; }
+  /* 固定バー + ドックのぶん 下に余白を足して、最後の内容が隠れないようにする */
+  body:has(.cz-bar) .container.page { padding-bottom: calc(var(--tabbar-h) + 96px); }
+}
+
+/* ---------- skeleton loading (「読み込み中…」の代わりに 形だけ先に出す) ---------- */
+.sk-shimmer { position: relative; overflow: hidden; background: var(--soft); }
+.sk-shimmer::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+  animation: sk-shimmer 1.15s infinite;
+}
+[data-theme="dark"] .sk-shimmer::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12), transparent); }
+@keyframes sk-shimmer { 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk-shimmer::after { animation: none; } }
+.sk-card { background: var(--surface); border: 1px solid var(--card-border, var(--line)); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
+.sk-media { aspect-ratio: 4 / 3; }
+.sk-pad { padding: 14px; display: grid; gap: 10px; }
+.sk-line { height: 12px; border-radius: 6px; }
+.sk-line.lg { height: 18px; } .sk-line.sm { height: 10px; }
+
 /* ingredient tiles: thumbnail, name, price, − 1 +  */
 .ing-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px;

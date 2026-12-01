@@ -17,7 +17,18 @@ include '../includes/admin_header.php';
   <div class="tabs adm-sub" id="subTabs"></div>
 
   <p id="error" class="field-error d-none"></p>
-  <div id="orderList" class="grid-2"><p class="muted">読み込み中…</p></div>
+  <div id="orderList" class="grid-2">
+    <?php for ($i = 0; $i < 4; $i++): ?>
+    <div class="card order-card" aria-hidden="true">
+      <div style="display:grid;gap:10px">
+        <div class="sk-line lg sk-shimmer" style="width:45%"></div>
+        <div class="sk-line sm sk-shimmer" style="width:80%"></div>
+        <div class="sk-line sm sk-shimmer" style="width:60%"></div>
+        <div class="sk-line sm sk-shimmer" style="width:35%"></div>
+      </div>
+    </div>
+    <?php endfor; ?>
+  </div>
 </main>
 
 <script>

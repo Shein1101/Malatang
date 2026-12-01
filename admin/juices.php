@@ -38,7 +38,11 @@ include '../includes/admin_header.php';
     <thead>
       <tr><th>画像</th><th>名前</th><th>説明</th><th>値段（円）</th><th>販売</th><th></th></tr>
     </thead>
-    <tbody id="list"><tr><td colspan="6">読み込み中…</td></tr></tbody>
+    <tbody id="list">
+      <?php for ($i = 0; $i < 4; $i++): ?>
+      <tr aria-hidden="true"><td colspan="6"><div class="sk-line sk-shimmer" style="height:36px;border-radius:8px"></div></td></tr>
+      <?php endfor; ?>
+    </tbody>
   </table>
 </main>
 

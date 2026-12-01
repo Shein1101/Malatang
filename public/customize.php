@@ -13,8 +13,19 @@ include '../includes/header.php';
 <main class="container page">
   <p id="error" class="field-error d-none"></p>
 
-  <!-- 読み込み中に見せる -->
-  <p id="loading" class="muted">読み込み中…</p>
+  <!-- 読み込み中に見せる (スケルトン) -->
+  <div id="loading" class="stack" aria-hidden="true">
+    <?php for ($i = 0; $i < 3; $i++): ?>
+    <div class="cz-section">
+      <div class="sk-line lg sk-shimmer" style="width:32%;margin-bottom:16px"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="sk-line sk-shimmer" style="width:110px;height:38px;border-radius:999px"></div>
+        <div class="sk-line sk-shimmer" style="width:130px;height:38px;border-radius:999px"></div>
+        <div class="sk-line sk-shimmer" style="width:90px;height:38px;border-radius:999px"></div>
+      </div>
+    </div>
+    <?php endfor; ?>
+  </div>
 
   <div id="builder" class="cz-layout d-none">
     <!-- 左: 手順 (スクロールすると 今の場所が光る。押すとそこへ) -->
@@ -89,8 +100,11 @@ include '../includes/header.php';
           <button type="button" id="qtyPlus" aria-label="増やす">+</button>
         </div>
       </div>
-      <div class="total-row"><span>合計</span><span id="total" class="price-lg">¥0</span></div>
-      <button type="button" id="addToCart" class="btn btn-chili btn-block">カートに追加 <span class="arrow"></span></button>
+      <!-- 合計 + カートに追加: スマホでは画面下に固定される (cz-bar) -->
+      <div class="cz-bar">
+        <div class="total-row"><span>合計</span><span id="total" class="price-lg">¥0</span></div>
+        <button type="button" id="addToCart" class="btn btn-chili btn-block">カートに追加 <span class="arrow"></span></button>
+      </div>
       <button type="button" id="saveRecipe" class="btn btn-outline btn-block d-none">♡ マイレシピに保存</button>
       <button type="button" id="shareRecipe" class="btn btn-outline btn-block d-none"><svg width="18" height="18" aria-hidden="true"><use href="#i-users"></use></svg>友達にシェア</button>
       <p id="loginHint" class="caption d-none"><a href="login.php">ログイン</a>すると、お気に入りの具材やマイレシピが使えます</p>

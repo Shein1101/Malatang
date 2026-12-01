@@ -17,7 +17,19 @@ include '../includes/header.php';
   <h1 class="heading">カート</h1>
   <p id="error" class="field-error d-none"></p>
 
-  <div id="cartList" class="stack"><p class="muted">読み込み中…</p></div>
+  <div id="cartList" class="stack">
+    <?php for ($i = 0; $i < 2; $i++): ?>
+    <div class="card card-body" aria-hidden="true">
+      <div class="cart-item">
+        <div class="sk-shimmer" style="width:64px;height:64px;border-radius:14px;flex:none"></div>
+        <div style="flex:1;min-width:0;display:grid;gap:8px">
+          <div class="sk-line lg sk-shimmer" style="width:50%"></div>
+          <div class="sk-line sm sk-shimmer" style="width:80%"></div>
+        </div>
+      </div>
+    </div>
+    <?php endfor; ?>
+  </div>
 
   <!-- ドリンクを追加 (ジュース) -->
   <section id="drinkAdd" class="cart-drinks d-none">

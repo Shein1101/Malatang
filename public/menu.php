@@ -25,7 +25,16 @@ include '../includes/header.php';
       <div id="customCta"></div>
       <p id="noHit" class="muted d-none"></p>
       <div id="menuList" class="menu-rows">
-        <p class="muted">読み込み中…</p>
+        <?php for ($i = 0; $i < 6; $i++): ?>
+        <div class="sk-card" aria-hidden="true">
+          <div class="sk-media sk-shimmer"></div>
+          <div class="sk-pad">
+            <div class="sk-line lg sk-shimmer" style="width:70%"></div>
+            <div class="sk-line sk-shimmer"></div>
+            <div class="sk-line sm sk-shimmer" style="width:40%"></div>
+          </div>
+        </div>
+        <?php endfor; ?>
       </div>
 
       <!-- ドリンク (表示だけ。お店が admin/juices.php で管理) -->
