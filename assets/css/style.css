@@ -379,8 +379,12 @@ a.card-bowl:hover .pick .arrow { background: rgba(255, 255, 255, .2); }
 .order-fold > summary:hover .order-caret { border-color: var(--ink); }
 .order-caret { align-self: center; flex: none; width: 9px; height: 9px; margin-left: 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
 .order-fold[open] > summary .order-caret { transform: rotate(-135deg); }
-.order-brief { margin-top: 2px; color: var(--ink); font-weight: 600; }
-.order-detail { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.order-brief { margin-top: 2px; color: var(--ink); font-weight: 600; font-size: 14px; }
+.order-detail { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+/* 開いたときの中身は しっかり読める大きさに */
+.order-detail .list > li b { font-size: 16px; }
+.order-detail .caption { font-size: 14px; color: var(--ink); }
+.order-detail .list .caption { color: var(--muted); }
 .order-clear-bar { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: 2px; }
 
 /* simple list (cart rows, transactions) */
@@ -428,6 +432,22 @@ a.card-bowl:hover .pick .arrow { background: rgba(255, 255, 255, .2); }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 100;
   bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px));
 }
+
+/* global pop-up toasts (保存・確認・エラー): 下中央に出て 4秒で フェードアウト */
+.toast-stack {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+  z-index: 3000; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  pointer-events: none; width: max-content; max-width: 92vw;
+}
+.toast-pop {
+  pointer-events: auto; font-size: 15px; font-weight: 700; max-width: 92vw;
+  animation: toastIn .28s cubic-bezier(.2,.8,.2,1);
+  transition: opacity .4s ease, transform .4s ease;
+}
+.toast-pop.is-ok { background: var(--bar); color: var(--on-bar); }
+.toast-pop.is-error { background: var(--chili); color: #fff; }
+.toast-pop.is-leaving { opacity: 0; transform: translateY(10px); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ---------- 9. Header ---------- */
 /* customer pages: <header class="site-header side"> is a LEFT SIDEBAR on desktop (≥1024px)
@@ -830,7 +850,7 @@ a.b-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); t
 /* ---------- 16. Customize ---------- */
 .cz-layout { display: grid; gap: 28px; grid-template-columns: 1fr; }
 .cz-section { padding: 26px; background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); scroll-margin-top: 90px; }
-.cz-section .section-label { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 18px; font-weight: 900; }
+.cz-section .section-label { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 22px; font-weight: 900; }
 .cz-section .section-label .n {
   display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
   background: var(--grad-primary); color: var(--on-primary); font: 600 15px var(--font-num);
@@ -843,7 +863,7 @@ a.b-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); t
 /* left rail: the steps, ticked off as you scroll (desktop). Phones: a sticky row under the top bar. */
 .cz-rail { position: sticky; top: calc(var(--header-h) + 8px); z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 8px; margin: 0 -8px; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 18px; scrollbar-width: none; }
 .cz-rail::-webkit-scrollbar { display: none; }
-.cz-rail a { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; color: var(--muted); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.cz-rail a { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 14px; color: var(--muted); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .cz-rail a .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--soft); color: var(--muted); font: 600 14px var(--font-num); }
 .cz-rail a:hover { color: var(--ink); text-decoration: none; }
 .cz-rail a.is-current { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
@@ -959,6 +979,7 @@ a.b-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); t
 .he-preview-box iframe {
   width: 1200px; height: calc(72vh / var(--scale)); border: 0;
   transform: scale(var(--scale)); transform-origin: 0 0;
+  pointer-events: none;   /* プレビューは見るだけ (中のリンクを押して崩れないように)。操作は「新しいタブで開く」 */
 }
 @media (min-width: 1000px) {
   .he-page { max-width: 1280px; }
@@ -1018,16 +1039,17 @@ body.admin form.card { background: var(--surface); }
 body.admin .table {
   border-collapse: separate; border-spacing: 0; overflow: hidden;
   background: var(--surface); border-radius: 22px; box-shadow: var(--shadow);
-  --bs-table-bg: transparent; --bs-table-hover-bg: var(--soft);
+  --bs-table-bg: transparent; --bs-table-hover-bg: transparent;
 }
 body.admin .table > thead th {
-  padding: 13px 14px; background: var(--surface); color: var(--ink);
-  font-size: 12px; font-weight: 800; letter-spacing: .03em;
+  padding: 14px 14px; background: var(--surface); color: var(--ink);
+  font-size: 15px; font-weight: 800; letter-spacing: .01em;
   border-bottom: 2px solid var(--chili); white-space: nowrap;
 }
 body.admin .table > :not(caption) > * > * { padding: 14px 14px; border-bottom: 1px solid var(--line); background-color: transparent; }
 body.admin .table > tbody > tr:last-child > * { border-bottom: 0; }
-body.admin .table > tbody > tr:hover > * { background-color: var(--soft); }
+/* 行をホバーしても ピンクにしない (入力欄が本来の操作対象なので 色は付けない) */
+body.admin .table > tbody > tr:hover > * { background-color: transparent; }
 body.admin .table-responsive { border-radius: 22px; }
 body.admin .cat-row th { background: var(--soft) !important; color: var(--ink); font-size: 13px; letter-spacing: .04em; }
 

@@ -112,3 +112,25 @@ async function fillFooter() {
   sns('snsX', s.x_url);
 }
 window.addEventListener('load', fillFooter);
+
+// ---- showToast: 画面の下に ぽんと出て 4秒で 消える お知らせ (保存・エラーなど) ----
+// どの画面からでも使える: window.showToast('保存しました') / window.showToast('失敗', true)
+window.showToast = function (text, isError) {
+  if (!text) return;
+  let area = document.getElementById('globalToasts');
+  if (!area) {
+    area = document.createElement('div');
+    area.id = 'globalToasts';
+    area.className = 'toast-stack';
+    document.body.appendChild(area);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast toast-pop ' + (isError ? 'is-error' : 'is-ok');
+  t.setAttribute('role', isError ? 'alert' : 'status');
+  t.textContent = text;
+  area.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('is-leaving');
+    setTimeout(() => t.remove(), 400);
+  }, 4000);                                    // 4秒 見せてから フェードアウト
+};

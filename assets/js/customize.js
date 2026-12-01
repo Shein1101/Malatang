@@ -518,7 +518,9 @@ document.addEventListener('click', (e) => {
     const step = Number(b.dataset.step);
     // 追加できる具材の最大個数を超えないように (お店が決める。0 = 無制限)
     if (step > 0 && state.maxAdd > 0 && addedUnits() >= state.maxAdd) {
-      toast(`追加できる具材は最大 ${state.maxAdd} 個までです`);
+      const warn = `これ以上は追加できません（具材は最大 ${state.maxAdd} 個まで）`;
+      if (window.showToast) window.showToast(warn, true);   // 赤い 警告ポップアップ
+      else toast(warn);
       return;
     }
     const next = Math.min(MAX_EXTRA, Math.max(0, (state.added.get(id) || 0) + step));

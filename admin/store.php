@@ -19,7 +19,12 @@ include '../includes/admin_header.php';
       <div class="col-md-4"><label class="form-label">電話</label><input name="phone" class="form-control" maxlength="20"></div>
       <div class="col-md-4"><label class="form-label">営業時間</label><input name="opening_hours" class="form-control" placeholder="例: 11:00〜21:00 (火曜定休)"></div>
       <div class="col-md-8"><label class="form-label">住所</label><input name="address" class="form-control"></div>
-      <div class="col-md-4"><label class="form-label">トップ写真の URL</label><input name="banner_url" class="form-control"></div>
+      <div class="col-md-4"><label class="form-label">トップ写真</label>
+        <div class="d-flex gap-2">
+          <input name="banner_url" class="form-control" placeholder="URL か 端末から選ぶ">
+          <label class="btn btn-outline" style="cursor:pointer;white-space:nowrap">写真<input type="file" id="bannerFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+        </div>
+      </div>
       <div class="col-md-4"><label class="form-label">LINE の URL</label><input name="line_url" class="form-control" placeholder="https://line.me/..."></div>
       <div class="col-md-4"><label class="form-label">Instagram の URL</label><input name="instagram_url" class="form-control" placeholder="https://instagram.com/..."></div>
       <div class="col-md-4"><label class="form-label">X (旧Twitter) の URL</label><input name="x_url" class="form-control" placeholder="https://x.com/..."></div>
@@ -46,9 +51,9 @@ include '../includes/admin_header.php';
     <tbody id="photoList"></tbody>
   </table>
   <form id="photoForm" class="row g-2 mb-5">
-    <div class="col-md-5"><input name="image_url" class="form-control" placeholder="写真の URL (例: ../assets/img/store/front.jpg)" required></div>
+    <div class="col-md-5"><label class="btn btn-outline w-100" style="cursor:pointer"><span id="photoFileLabel">写真を選ぶ（端末から）</span><input type="file" name="photofile" accept="image/jpeg,image/png,image/webp" hidden></label></div>
     <div class="col-md-4"><input name="caption" class="form-control" placeholder="説明 (例: 店の外観)"></div>
-    <div class="col-md-3"><button class="btn btn-outline w-100">写真を追加</button></div>
+    <div class="col-md-3"><button class="btn btn-chili w-100">写真を追加</button></div>
   </form>
 
   <!-- ========== 3. お知らせ ========== -->
@@ -79,6 +84,7 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 function say(text, ok) {
+  if (window.showToast) window.showToast(text, !ok);
   const msg = document.getElementById('message');
   msg.className = ok ? 'text-success' : 'text-danger';
   msg.textContent = text;
@@ -150,12 +156,49 @@ document.getElementById('storeForm').addEventListener('submit', async (e) => {
 });
 
 // ---------- 2. 写真を追加 ----------
+// トップ写真を 端末から選ぶ → アップロードして URL 欄に入れる (保存ボタンで反映)
+document.getElementById('bannerFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  say('写真をアップロード中…', true);
+  const fd = new FormData();
+  fd.append('image', file);
+  let up;
+  try {
+    up = await fetch('../api/home.php?action=upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json());
+  } catch (_) {
+    up = { success: false, error: 'アップロードに失敗しました' };
+  }
+  e.target.value = '';
+  if (!up.success) { say(up.error || 'アップロードに失敗しました', false); return; }
+  document.querySelector('#storeForm [name="banner_url"]').value = up.data.url;
+  say('写真を入れました。「保存」を押すと反映されます', true);
+});
+
+// 写真を選んだら ファイル名を見せる
+document.querySelector('#photoForm [name="photofile"]').addEventListener('change', (e) => {
+  const lbl = document.getElementById('photoFileLabel');
+  lbl.textContent = e.target.files[0] ? e.target.files[0].name : '写真を選ぶ（端末から）';
+});
+
 document.getElementById('photoForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target;
-  const res = await callApi('POST', API + '?type=photo', { image_url: f.image_url.value, caption: f.caption.value, sort_order: 99 });
+  const file = f.photofile.files[0];
+  if (!file) { say('写真を選んでください', false); return; }
+  say('写真をアップロード中…', true);
+  const fd = new FormData();
+  fd.append('image', file);
+  let up;
+  try {
+    up = await fetch('../api/home.php?action=upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json());
+  } catch (_) {
+    up = { success: false, error: 'アップロードに失敗しました' };
+  }
+  if (!up.success) { say(up.error || 'アップロードに失敗しました', false); return; }
+  const res = await callApi('POST', API + '?type=photo', { image_url: up.data.url, caption: f.caption.value, sort_order: 99 });
   say(res.success ? '写真を追加しました' : res.error, res.success);
-  if (res.success) { f.reset(); loadAll(); }
+  if (res.success) { f.reset(); document.getElementById('photoFileLabel').textContent = '写真を選ぶ（端末から）'; loadAll(); }
 });
 
 // ---------- 3. お知らせを追加 ----------

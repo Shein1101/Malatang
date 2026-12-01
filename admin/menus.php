@@ -27,10 +27,6 @@ include '../includes/admin_header.php';
         <label class="form-label">値段（円）</label>
         <input name="price" type="number" min="0" class="form-control" required>
       </div>
-      <div class="col-md-10">
-        <label class="form-label">画像URL（任意・写真）</label>
-        <input name="image_url" class="form-control" placeholder="例: ../assets/images/menus/xxx.jpg">
-      </div>
       <div class="col-md-2 d-flex align-items-end">
         <button class="btn btn-chili w-100">追加</button>
       </div>
@@ -68,6 +64,7 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 function say(text, ok) {
+  if (window.showToast) window.showToast(text, !ok);
   const msg = document.getElementById('message');
   msg.className = ok ? 'text-success' : 'text-danger';
   msg.textContent = text;
@@ -85,8 +82,10 @@ async function loadList() {
           <input class="form-control form-control-sm" id="name-${m.id}" value="${esc(m.name)}">
           ${m.is_custom ? '<span class="caption">自分で作る のベース（メニュー一覧には出ません）</span>' : ''}
           <div class="d-flex align-items-center gap-2 mt-1">
-            <img src="${esc(m.image_url || '')}" id="imgprev-${m.id}" alt="" style="width:44px;height:32px;object-fit:cover;border-radius:6px;background:var(--soft,#eee)" ${m.image_url ? '' : 'hidden'} onerror="this.hidden=true">
-            <input class="form-control form-control-sm" id="img-${m.id}" value="${esc(m.image_url || '')}" placeholder="画像URL（写真）" style="max-width:240px">
+            <div style="width:48px;height:36px;border-radius:6px;overflow:hidden;background:var(--soft,#eee);display:grid;place-items:center;flex:none">
+              ${m.image_url ? `<img src="${esc(m.image_url)}" alt="" style="width:100%;height:100%;object-fit:cover">` : '<span class="muted" style="font-size:10px">なし</span>'}
+            </div>
+            <label class="btn btn-sm btn-ghost" style="cursor:pointer">写真を選ぶ<input type="file" accept="image/jpeg,image/png,image/webp" data-img="${m.id}" hidden></label>
           </div>
         </td>
         <td><input class="form-control form-control-sm" id="desc-${m.id}" value="${esc(m.description)}"></td>
@@ -125,7 +124,6 @@ document.getElementById('list').addEventListener('click', async (e) => {
       name: name,
       description: document.getElementById(`desc-${id}`).value,
       price: Number(document.getElementById(`price-${id}`).value),
-      image_url: document.getElementById(`img-${id}`).value,
       is_available: document.getElementById(`on-${id}`).checked
     });
     say(res.success ? `「${name}」を保存しました` : res.error, res.success);
@@ -150,10 +148,29 @@ document.getElementById('list').addEventListener('click', async (e) => {
   }
 });
 
-// 3. 販売スイッチを押したら、ON / OFF の文字もすぐ変える (保存は「保存」ボタン)
-document.getElementById('list').addEventListener('change', (e) => {
+// 3. 販売スイッチ (ON/OFF の文字) ・ 写真アップロード (端末から)
+document.getElementById('list').addEventListener('change', async (e) => {
   if (e.target.id.startsWith('on-')) {
     e.target.nextElementSibling.textContent = e.target.checked ? 'ON' : 'OFF';
+    return;
+  }
+  // 端末の写真を選んだ → api/home.php にアップロード → その URL を menu に保存 (juices と同じ)
+  const inp = e.target.closest('input[data-img]');
+  if (inp && inp.files.length) {
+    const id = inp.dataset.img;
+    say('写真をアップロード中…', true);
+    const fd = new FormData();
+    fd.append('image', inp.files[0]);
+    let up;
+    try {
+      up = await fetch('../api/home.php?action=upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json());
+    } catch (_) {
+      up = { success: false, error: 'アップロードに失敗しました' };
+    }
+    if (!up.success) { say(up.error || 'アップロードに失敗しました', false); return; }
+    const res = await callApi('PUT', `../api/menus.php?id=${id}`, { image_url: up.data.url });
+    say(res.success ? '写真を保存しました' : res.error, res.success);
+    if (res.success) loadList();
   }
 });
 
@@ -248,8 +265,7 @@ document.getElementById('addForm').addEventListener('submit', async (e) => {
     name: form.name.value,
     description: form.description.value,
     price: Number(form.price.value),
-    image_url: form.image_url.value,
-    sort_order: 99                       // 新しい menu は一番下
+    sort_order: 99                       // 新しい menu は一番下 (写真は追加後に「写真を選ぶ」で)
   });
   if (res.success) {
     say(`「${form.name.value}」を追加しました`, true);

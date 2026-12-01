@@ -54,6 +54,7 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
 function say(text, ok) {
+  if (window.showToast) window.showToast(text, !ok);
   const m = document.getElementById('message');
   m.textContent = text;
   m.className = 'he-message ' + (ok ? 'is-ok' : 'is-error');
