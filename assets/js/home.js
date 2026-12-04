@@ -76,7 +76,7 @@ const render = {
               <h2>好きな具材で、<br>一から。</h2>
               <p>スープ・辛さ・具材を ぜんぶ自分で。</p>
               <span class="b-from">${yen(custom.price)}<small>から</small></span>
-              <div class="b-art2">${bowlSVG({ seed: 21, rim: '#FFFFFF' })}</div>
+              <div class="b-art2 b-art2-scene"><img src="../assets/images/build-bowl.jpg?v=2" alt="ハートのどんぶりの麻辣湯" onerror="this.parentElement.classList.remove('b-art2-scene');this.parentElement.innerHTML=bowlSVG({ seed: 21, rim: '#FFFFFF' })"></div>
             </a>` : ''}
             ${stats ? `<div class="b-tile b-stats">${stats}</div>` : ''}
           </div>
