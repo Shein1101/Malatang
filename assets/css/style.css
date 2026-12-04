@@ -1436,3 +1436,13 @@ body.admin-login main form, body.admin-login main .card { padding: 28px; backgro
   .b-hero .b-photo-heart img { object-position: 82% 50%; }
   .b-hero .b-photo-heart::after { background: linear-gradient(to bottom, transparent 55%, #B3121A); }
 }
+
+
+/* 自分で作る card: heart bowl with chilies at the bottom right, fading into the card [Zan] */
+.b-custom { overflow: hidden; }
+.b-custom .b-art2.b-art2-scene { right: 0; bottom: 0; width: 70%; max-width: 380px; opacity: 1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 18%);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 18%); mask-composite: intersect; }
+.b-custom .b-art2.b-art2-scene img { width: 100%; height: auto; display: block; }
+.b-custom > *:not(.b-art2) { position: relative; z-index: 1; }
+@media (max-width: 760px) { .b-custom .b-art2.b-art2-scene { width: 62%; } }

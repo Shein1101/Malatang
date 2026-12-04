@@ -14,7 +14,7 @@ const LIMITED_MARK = '【期間限定】';
 // メニューの写真 → ハートのどんぶり版 (assets/images/menus/heart/ に同じ名前であるとき) [Zan]
 //   ない写真 (お店があとから入れた写真など) は 元の写真のまま
 function heartPhoto(url) {
-  return /assets\/images\/menus\/[^/?]+\.jpg/.test(url) ? url.replace('/menus/', '/menus/heart/') + (url.includes('?') ? '&' : '?') + 'h=9' : url;
+  return /assets\/images\/menus\/[^/?]+\.jpg/.test(url) ? url.replace('/menus/', '/menus/heart/') + (url.includes('?') ? '&' : '?') + 'h=10' : url;
 }
 
 function menuCard(m) {
