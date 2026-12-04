@@ -126,21 +126,37 @@ function drinkMenuCard(j) {
     ? `<img src="${esc(j.image_url)}" alt="${esc(j.name)}" onerror="this.parentElement.classList.add('no-img');this.remove()">`
     : '';
   // 小さいカード (横に ならべて スクロール)。説明は 長くなるので 出さない [Myat]
+  // お店が OFF にしたものは グレーで「売り切れ」(＋ なし)
+  const off = !j.is_available;
   return `
-    <div class="drink-mini">
+    <div class="drink-mini${off ? ' is-soldout' : ''}">
       <div class="dm-media${j.image_url ? '' : ' no-img'}">${media}<span class="juice-emoji">🥤</span></div>
       <div class="dm-name" title="${esc(j.name)}">${esc(j.name)}</div>
       <div class="dm-foot">
         <span class="dm-price">${yen(j.price)}</span>
-        <button type="button" class="dm-add" data-dadd="${j.id}" aria-label="${esc(j.name)}を追加">＋</button>
+        ${off
+          ? '<span class="dm-soldout">売り切れ</span>'
+          : `<button type="button" class="dm-add" data-dadd="${j.id}" aria-label="${esc(j.name)}を追加">＋</button>`}
       </div>
     </div>`;
 }
 
+// ドリンクの ON / OFF が 変わったら (3秒ごとに 見る) カートを 作り直す。
+// カートに入れたドリンクが OFF になったときも「販売を終了しました」が すぐ出る [Myat]
+let drinkSig = null;
+setInterval(async () => {
+  if (document.hidden) return;
+  const r = await callApi('GET', '../api/juices.php?with_off=1');
+  if (!r.success) return;
+  const sig = JSON.stringify(r.data.map(j => [j.id, j.is_available, j.price, j.name, j.image_url]));
+  if (drinkSig !== null && sig !== drinkSig) loadCart();
+  drinkSig = sig;
+}, 3000);
+
 async function loadCart() {
   const [res, juiceRes] = await Promise.all([
     callApi('GET', '../api/cart.php'),
-    callApi('GET', '../api/juices.php'),
+    callApi('GET', '../api/juices.php?with_off=1'),   // 止めているものも (グレーで出す)
   ]);
   const list = document.getElementById('cartList');
   if (!res.success) {

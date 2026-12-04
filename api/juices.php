@@ -2,6 +2,7 @@
 // api/juices.php — ジュース (飲み物). Owner: Myat
 //   GET                 anyone → 販売中のジュース           [{ id, name, description, price, image_url }]
 //   GET  ?all=1         admin  → 止めているものも全部 (管理画面用)
+//   GET  ?with_off=1    anyone → 止めているものも (is_available=false で「売り切れ」表示用)
 //   POST                admin  → 追加  { name, description, price, image_url }
 //   PUT  ?id=3          admin  → 変更  { name, description, price, image_url, is_available, sort_order }
 //   DELETE ?id=3        admin  → 削除 (注文とつながっていないので本当に消せる)
@@ -31,8 +32,10 @@ if ($method === 'GET') {
     if ($all) {
         require_admin();
     }
+    // ?with_off=1 → 止めているジュースも返す (だれでも OK)。メニュー・カートが「売り切れ」(グレー) と出すため [Myat]
+    $withOff = $all || isset($_GET['with_off']);
     $sql = 'SELECT id, name, description, price, image_url, is_available, sort_order FROM juices'
-         . ($all ? '' : ' WHERE is_available = 1')
+         . ($withOff ? '' : ' WHERE is_available = 1')
          . ' ORDER BY sort_order, id';
     send_json(array_map('juice_json', $pdo->query($sql)->fetchAll()));
 }

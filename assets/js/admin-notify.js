@@ -160,6 +160,7 @@
       store.set(KEY_NEW, store.get(KEY_NEW, []).map(Number).filter(x => x !== Number(id)));
     },
     check,
+    beep: playBeep,   // 注文一覧の「新しい注文」ポップアップが 受付まで 鳴らす [Myat]
   };
 
   // 別のタブで確認したら、こちらのタブも合わせる

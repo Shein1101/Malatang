@@ -60,11 +60,14 @@ if ($method === 'GET') {
         $oids = array_keys($orders);
         $marks = implode(',', array_fill(0, count($oids), '?'));
 
-        $st = $pdo->prepare("SELECT id, order_type FROM orders WHERE id IN ($marks)");
+        // SELECT * = ready_eta / cancel_reason (add-order-accept.sql) が まだない DB でも エラーにならない [Myat]
+        $st = $pdo->prepare("SELECT * FROM orders WHERE id IN ($marks)");
         $st->execute($oids);
         foreach ($st->fetchAll() as $r) {
             if (isset($orders[(int) $r['id']])) {
                 $orders[(int) $r['id']]['order_type'] = $r['order_type'];
+                $orders[(int) $r['id']]['ready_eta'] = $r['ready_eta'] ?? null;          // 出来上がり予定 (お店が受付のとき)
+                $orders[(int) $r['id']]['cancel_reason'] = $r['cancel_reason'] ?? null;  // お店の キャンセル理由
             }
         }
 

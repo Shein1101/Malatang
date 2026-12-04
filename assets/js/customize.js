@@ -23,6 +23,7 @@ const state = {
   extras: [],          // 追加できる具材 (最初から入っている具材は除く)
   soupId: null,
   hasSoup: true,
+  broth: { with_soup: true, without_soup: true },   // お店が OFF にした方は 選べない (admin/options.php)
   spiceId: null,
   removed: new Set(),  // 外した具材の id
   noodleTo: null,      // 麺を入れかえたら その具材 id (null = メニューの麺のまま) [Myat]
@@ -104,7 +105,7 @@ async function load() {
   // お気に入りは login していないと 401 → guest として続ける
   const [ingRes, optRes, recipeRes, pickRes, storeRes] = await Promise.all([
     callApi('GET', '../api/ingredients.php'),
-    callApi('GET', '../api/options.php'),
+    callApi('GET', '../api/options.php?with_off=1'),   // 止めているスープも (グレーで出す)
     callApi('GET', '../api/favorites.php'),
     callApi('GET', '../api/favorites.php?type=ingredient'),
     callApi('GET', '../api/store.php'),
@@ -150,13 +151,16 @@ async function load() {
   state.menu = menuRes.data;
   state.soups = optRes.data.soups;
   state.spices = optRes.data.spice_levels;
+  state.broth = optRes.data.broth || { with_soup: true, without_soup: true };   // スープあり / なし を 選べるか [Myat]
   // 追加できる具材 = 全部の具材。メニューに最初から入っている具材も「もっと入れる」ために 追加できる [Myat]
   // (前は 最初から入っている具材を 外していたので、選んだメニューの 豚バラ などを 増やせなかった)
   state.extras = ingRes.data;
 
   // はじめの選択: 最初の味・最初の辛さ
-  state.soupId = state.soups.length ? state.soups[0].id : null;
-  state.spiceId = state.spices.length ? state.spices[0].id : null;
+  const firstSoup = state.soups.find(soupOk);              // 売り切れでない 最初のスープ
+  state.soupId = firstSoup ? firstSoup.id : null;
+  const firstSpice = state.spices.find(spiceOk);           // 売り切れでない 最初の辛さ
+  state.spiceId = firstSpice ? firstSpice.id : null;
   if (recipe) applyRecipe(recipe);
 
   // カートの bowl を編集 (cart.php の「編集」ボタン): その中身を読み込む
@@ -170,6 +174,7 @@ async function load() {
     restoreDraft();
   }
 
+  fixBroth();        // カート・下書き・マイレシピの「スープあり / なし」が いま OFF なら もう片方に
   renderStatic();
   render();
   $('builder').classList.remove('d-none');
@@ -187,8 +192,8 @@ async function load() {
 // カートの bowl (api/cart.php の形) を state に入れる (編集)
 function applyCartBowl(cb) {
   state.hasSoup = cb.has_soup;
-  if (state.soups.some(s => s.id === cb.soup_id)) state.soupId = cb.soup_id;
-  if (cb.spice_level_id !== null && state.spices.some(s => s.id === cb.spice_level_id)) state.spiceId = cb.spice_level_id;
+  if (state.soups.some(s => s.id === cb.soup_id && soupOk(s))) state.soupId = cb.soup_id;
+  if (cb.spice_level_id !== null && state.spices.some(s => s.id === cb.spice_level_id && spiceOk(s))) state.spiceId = cb.spice_level_id;
   state.quantity = Math.min(MAX_BOWLS, Math.max(1, cb.quantity || 1));
   for (const it of cb.ingredients || []) {
     if (it.action === 'removed') {
@@ -219,9 +224,9 @@ function restoreDraft() {
   let d;
   try { d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { return; }
   if (!d) return;
-  if (state.soups.some(s => s.id === d.soupId)) state.soupId = d.soupId;
+  if (state.soups.some(s => s.id === d.soupId && soupOk(s))) state.soupId = d.soupId;
   if (typeof d.hasSoup === 'boolean') state.hasSoup = d.hasSoup;
-  if (d.spiceId !== null && state.spices.some(s => s.id === d.spiceId)) state.spiceId = d.spiceId;
+  if (d.spiceId !== null && state.spices.some(s => s.id === d.spiceId && spiceOk(s))) state.spiceId = d.spiceId;
   state.quantity = Math.min(MAX_BOWLS, Math.max(1, d.quantity || 1));
   for (const id of d.removed || []) {
     const def = state.menu.ingredients.find(i => i.ingredient_id === id);
@@ -242,10 +247,10 @@ function applyRecipe(r) {
   state.hasSoup = r.has_soup;
   const skipped = [];
 
-  if (state.soups.some(s => s.id === r.soup_id)) state.soupId = r.soup_id;
+  if (state.soups.some(s => s.id === r.soup_id && soupOk(s))) state.soupId = r.soup_id;
   else skipped.push('味: ' + r.soup_name);
   if (r.spice_level_id !== null) {
-    if (state.spices.some(s => s.id === r.spice_level_id)) state.spiceId = r.spice_level_id;
+    if (state.spices.some(s => s.id === r.spice_level_id && spiceOk(s))) state.spiceId = r.spice_level_id;
     else skipped.push('辛さ: ' + r.spice_name);
   }
 
@@ -469,13 +474,20 @@ function applySearch() {
 
 // 選ぶたびに変わる部分 (チップの選択・個数・料金)
 function render() {
-  $('soupChips').innerHTML = state.soups.map(s => chip('soup', s.id, s.name, s.price, s.id === state.soupId)).join('');
-  $('spiceChips').innerHTML = state.spices.map(s => chip('spice', s.id, s.name, s.extra_price, s.id === state.spiceId)).join('');
+  $('soupChips').innerHTML = state.soups.map(s => chip('soup', s.id, s.name, s.price, s.id === state.soupId, !soupOk(s))).join('');
+  $('spiceChips').innerHTML = state.spices.map(s => chip('spice', s.id, s.name, s.extra_price, s.id === state.spiceId, !spiceOk(s))).join('');
 
   document.querySelectorAll('#brothChips .chip').forEach(b => {
-    const on = (b.dataset.broth === '1') === state.hasSoup;
+    const isWith = b.dataset.broth === '1';
+    const off = !brothOk(isWith);                 // お店が OFF → グレー「売り切れ」・押せない [Myat]
+    const on = !off && isWith === state.hasSoup;
     b.classList.toggle('is-selected', on);
+    b.classList.toggle('is-soldout', off);
+    b.disabled = off;
     b.setAttribute('aria-pressed', on);
+    let tag = b.querySelector('.chip-soldout');
+    if (off && !tag) { tag = document.createElement('span'); tag.className = 'chip-soldout'; tag.textContent = '売り切れ'; b.appendChild(tag); }
+    if (!off && tag) tag.remove();
   });
 
   // 同じ具材がお気に入りとカテゴリの2か所にあるので、両方の個数を変える
@@ -560,10 +572,68 @@ function renderCatTabs() {
 }
 
 // チップ1つ (選択中なら is-selected)
-function chip(kind, id, name, price, selected) {
+//   soldOut = true → グレーで「売り切れ」、押せない (お店が admin で止めたスープ など) [Myat]
+function chip(kind, id, name, price, selected, soldOut = false) {
+  if (soldOut) {
+    return `<button type="button" class="chip is-soldout" disabled aria-disabled="true"
+              title="今は売り切れです">${esc(name)}<span class="chip-soldout">売り切れ</span></button>`;
+  }
   return `<button type="button" class="chip ${selected ? 'is-selected' : ''}" aria-pressed="${selected}"
             data-${kind}="${id}">${esc(name)}${price > 0 ? `<span class="caption">+${yen(price)}</span>` : ''}</button>`;
 }
+
+// スープ / 辛さ が 今 選べるか (お店が OFF にしていない)
+function soupOk(s) { return !!s && s.is_available !== false; }
+function spiceOk(s) { return !!s && s.is_available !== false; }
+// 「スープあり」(isWith = true) / 「スープなし」が 今 選べるか
+function brothOk(isWith) { return isWith ? state.broth.with_soup !== false : state.broth.without_soup !== false; }
+// 選んでいる「スープあり / なし」が OFF なら もう片方に かえる。かえたら その名前を返す (知らせる用)
+function fixBroth() {
+  if (brothOk(state.hasSoup)) return null;
+  const was = state.hasSoup ? 'スープあり' : 'スープなし';
+  state.hasSoup = !state.hasSoup;
+  return was;
+}
+
+// スープと辛さの ON / OFF を 自動で 新しくする (3秒ごと)。
+// 選んでいたものが 売り切れになったら、ほかのものに かえて 知らせる
+async function refreshSoups() {
+  if (!state.menu || document.hidden) return;
+  const res = await callApi('GET', '../api/options.php?with_off=1');
+  if (!res.success) return;
+  const sig = () => JSON.stringify([
+    state.soups.map(s => [s.id, s.is_available, s.price, s.name]),
+    state.spices.map(s => [s.id, s.is_available, s.extra_price, s.name]),
+    state.broth,
+  ]);
+  const before = sig();
+  state.soups = res.data.soups;
+  state.spices = res.data.spice_levels;
+  state.broth = res.data.broth || { with_soup: true, without_soup: true };
+  if (sig() === before) return;
+
+  const msgs = [];
+  const wasBroth = fixBroth();
+  if (wasBroth) msgs.push(`今は「${wasBroth}」は選べません。「${state.hasSoup ? 'スープあり' : 'スープなし'}」に変えました。`);
+  const cur = state.soups.find(s => s.id === state.soupId);
+  if (!soupOk(cur)) {
+    const next = state.soups.find(soupOk);
+    if (cur) msgs.push(`「${cur.name}」は売り切れになりました。` + (next ? `「${next.name}」に変えました。` : ''));
+    state.soupId = next ? next.id : null;
+  }
+  const curSp = state.spices.find(s => s.id === state.spiceId);
+  if (state.spiceId !== null && !spiceOk(curSp)) {
+    const next = state.spices.find(spiceOk);
+    if (curSp) msgs.push(`辛さ「${curSp.name}」は今は選べません。` + (next ? `「${next.name}」に変えました。` : ''));
+    state.spiceId = next ? next.id : null;
+  }
+  if (msgs.length) {
+    $('notice').textContent = msgs.join(' ');
+    $('notice').classList.remove('d-none');
+  }
+  render();
+}
+setInterval(refreshSoups, 3000);
 
 // ---------- 4. 料金の計算 (FEAT-12) ----------
 // 戻り値: { lines: [[名前, 金額], …], unit: 1杯の値段, total: 合計 }

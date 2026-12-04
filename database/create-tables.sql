@@ -83,6 +83,8 @@ CREATE TABLE store_settings (
     banner_url VARCHAR(500),                  -- main photo at the top of the store page
     max_custom_ingredients INT NOT NULL DEFAULT 15,   -- 自分で作る: 追加できる具材の最大個数 (0 = 無制限)  [add-max-custom-ingredients.sql]
     min_custom_price INT NOT NULL DEFAULT 1000,       -- 自分で作る: 1杯の最低注文金額 (0 = 制限なし)   [add-min-custom-price.sql]
+    broth_with_on BOOLEAN NOT NULL DEFAULT TRUE,      -- 「スープあり」を選べる  [add-broth-options.sql]
+    broth_without_on BOOLEAN NOT NULL DEFAULT TRUE,   -- 「スープなし」を選べる  [add-broth-options.sql]
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
  
@@ -359,6 +361,8 @@ CREATE TABLE orders (
     payment_status ENUM('unpaid', 'paid', 'refunded') NOT NULL DEFAULT 'unpaid',  -- set by trigger
     status ENUM('pending', 'confirmed', 'preparing', 'ready', 'completed', 'cancelled')
         NOT NULL DEFAULT 'pending',
+    ready_eta DATETIME NULL,                  -- お店が 受付したときの 出来上がり予定 (+5分 で のばせる)  [add-order-accept.sql]
+    cancel_reason VARCHAR(100) NULL,          -- お店が キャンセルした理由 (お客さんに 出す)  [add-order-accept.sql]
     order_type ENUM('takeout', 'delivery') NOT NULL DEFAULT 'takeout',  -- 受け取り方法 (配達は住所必須)
     note TEXT,                                -- 備考・特別なご要望 (1注文に1つ)
     allergy_note VARCHAR(255),                -- アレルギー (注文のときに入力)

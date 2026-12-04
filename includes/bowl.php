@@ -43,6 +43,16 @@ function bowl_price(PDO $pdo, array $bowl, array $items, int $quantity = 1): arr
         }
     }
 
+    // スープあり / なし: お店が OFF にした方は 注文できない (admin/options.php で決める) [Myat]
+    $broth = broth_on($pdo);
+    $hasSoup = !array_key_exists('has_soup', $bowl) || $bowl['has_soup'];
+    if ($hasSoup && !$broth['with']) {
+        return ['price' => null, 'error' => '今は「スープあり」は選べません（スープなしで注文してください）'];
+    }
+    if (!$hasSoup && !$broth['without']) {
+        return ['price' => null, 'error' => '今は「スープなし」は選べません（スープありで注文してください）'];
+    }
+
     // 麺をえらぶ (例: 春雨 → トウモロコシ麺) [Myat]
     //   形は「元の麺 removed」+「えらんだ麺 added ×1以上」。元の麺が「外せません」でも、えらべる麺に かえるなら OK。
     //   値段は 差額だけ (高い麺 → +差額、安い麺 → ±0)。
@@ -84,6 +94,21 @@ function bowl_price(PDO $pdo, array $bowl, array $items, int $quantity = 1): arr
         }
         return ['price' => null, 'error' => bowl_error_message($e->errorInfo[2] ?? '')];
     }
+}
+
+// 「スープあり / なし」を 今 選べるか。1回のリクエストで 何回も呼ばれるので DB は 1回だけ読む。
+// add-broth-options.sql を まだ実行していない DB では 両方 OK (エラーにしない)
+function broth_on(PDO $pdo): array {
+    static $cache = null;
+    if ($cache === null) {
+        try {
+            $r = $pdo->query('SELECT broth_with_on, broth_without_on FROM store_settings WHERE id = 1')->fetch();
+            $cache = ['with' => $r ? (bool) $r['broth_with_on'] : true, 'without' => $r ? (bool) $r['broth_without_on'] : true];
+        } catch (PDOException $e) {
+            $cache = ['with' => true, 'without' => true];
+        }
+    }
+    return $cache;
 }
 
 // えらべる麺 (この中なら どれにでも かえられる)。assets/js/customize.js の NOODLE_CHOICES と 同じにする。

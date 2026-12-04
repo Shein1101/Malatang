@@ -27,22 +27,29 @@ include '../includes/header.php';
     </div>
 
     <form id="cardForm" class="stack" novalidate>
+      <!-- 使えるカード (入力すると そのブランドが 光る) [Myat] -->
+      <div class="card-brands" id="cardBrands" aria-label="使えるカード">
+        <span data-brand="visa">VISA</span><span data-brand="mastercard">Mastercard</span><span data-brand="jcb">JCB</span><span data-brand="amex">AMEX</span>
+      </div>
       <div class="field">
         <label class="field-label" for="cardNumber">カード番号</label>
-        <input class="input" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+        <div class="card-num-wrap">
+          <input class="input" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23">
+          <span class="card-brand-tag" id="brandTag" hidden></span>
+        </div>
       </div>
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="expiry">有効期限（MM/YY）</label>
-          <input class="input" id="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="12/28">
+          <input class="input" id="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5">
         </div>
         <div class="field">
           <label class="field-label" for="cvc">セキュリティコード</label>
-          <input class="input" id="cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123">
+          <input class="input" id="cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4">
         </div>
       </div>
-      <p class="caption">※ テスト用の支払いです。本当のお金は動きません。<br>
-        成功：4242 4242 4242 4242 ／ 失敗のテスト：4000 0000 0000 0002</p>
+      <p class="caption">🔒 カード番号・有効期限・セキュリティコードは お店に保存しません（下4けたのみ記録）。<br>
+        ※ この授業用サイトでは 実際の請求は行われません。</p>
       <button type="submit" id="payBtn" class="btn btn-chili btn-block">支払う <span class="arrow"></span></button>
     </form>
   </section>
@@ -170,16 +177,51 @@ function luhnOk(num) {
   return sum % 10 === 0;
 }
 
+// ---- 本物のカード番号の ルール [Myat] ----
+// 番号の はじめの数字で ブランドが決まる。ブランドごとに 桁数と セキュリティコードの桁数が ちがう。
+const BRANDS = [
+  { key: 'amex',       label: 'AMEX',       re: /^3[47]/,                                   lengths: [15],         cvc: 4, groups: [4, 6, 5] },
+  { key: 'jcb',        label: 'JCB',        re: /^35(2[89]|[3-8])/,                         lengths: [16, 17, 18, 19], cvc: 3 },
+  { key: 'visa',       label: 'VISA',       re: /^4/,                                       lengths: [13, 16, 19], cvc: 3 },
+  { key: 'mastercard', label: 'Mastercard', re: /^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/,    lengths: [16],         cvc: 3 },
+];
+function cardBrand(num) { return BRANDS.find(b => b.re.test(num)) || null; }
+
+// 入力しながら 4けたごとに スペース (AMEX は 4-6-5) / ブランドを 光らせる
+function formatCardInput() {
+  const el = document.getElementById('cardNumber');
+  const num = el.value.replace(/\D/g, '').slice(0, 19);
+  const b = cardBrand(num);
+  const groups = (b && b.groups) || [4, 4, 4, 4, 3];
+  const parts = []; let i = 0;
+  for (const g of groups) { if (i >= num.length) break; parts.push(num.slice(i, i + g)); i += g; }
+  if (i < num.length) parts.push(num.slice(i));
+  el.value = parts.join(' ');
+  document.querySelectorAll('#cardBrands [data-brand]').forEach(s => s.classList.toggle('is-on', !!b && s.dataset.brand === b.key));
+  const tag = document.getElementById('brandTag');
+  tag.hidden = !b; tag.textContent = b ? b.label : '';
+  document.getElementById('cvc').placeholder = b && b.cvc === 4 ? '1234' : '123';
+}
+document.getElementById('cardNumber').addEventListener('input', formatCardInput);
+// 有効期限: 「12」と打ったら 自動で「12/」
+document.getElementById('expiry').addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+  e.target.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+});
+document.getElementById('cvc').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+
 function checkCard() {
   const num = document.getElementById('cardNumber').value.replace(/\D/g, '');
   const exp = document.getElementById('expiry').value.trim();
   const cvc = document.getElementById('cvc').value.trim();
-  if (num.length < 14 || num.length > 19 || !luhnOk(num)) return 'カード番号を確認してください';
+  const b = cardBrand(num);
+  if (!b) return 'このカードは使えません（VISA・Mastercard・JCB・AMEX が使えます）';
+  if (!b.lengths.includes(num.length) || !luhnOk(num)) return 'カード番号を確認してください';
   const m = exp.match(/^(\d{2})\/(\d{2})$/);
   if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return '有効期限は MM/YY で入力してください';
   const endOfMonth = new Date(2000 + Number(m[2]), Number(m[1]), 1);   // 翌月1日
   if (endOfMonth <= new Date()) return '有効期限が切れています';
-  if (!/^\d{3,4}$/.test(cvc)) return 'セキュリティコードを確認してください';
+  if (cvc.length !== b.cvc) return `セキュリティコードは ${b.cvc}けた です`;
   return null;
 }
 
@@ -191,11 +233,13 @@ document.getElementById('cardForm').addEventListener('submit', async (e) => {
   const num = document.getElementById('cardNumber').value.replace(/\D/g, '');
   const btn = document.getElementById('payBtn');
   btn.disabled = true;
-  const res = await callApi('POST', '../api/payments.php', { order_id: order.id, card_last4: num.slice(-4) });
+  // サーバーには 下4けたと ブランドだけ 送る (番号全部・有効期限・セキュリティコードは 送らない)
+  const res = await callApi('POST', '../api/payments.php', { order_id: order.id, card_last4: num.slice(-4), card_brand: cardBrand(num).key });
   btn.disabled = false;
 
   // 入力したカード情報はすぐ消す
   ['cardNumber', 'expiry', 'cvc'].forEach(id => document.getElementById(id).value = '');
+  formatCardInput();
 
   if (!res.success) { showError(document.getElementById('error'), res.error); return; }
   document.getElementById('error').classList.add('d-none');
