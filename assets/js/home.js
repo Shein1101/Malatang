@@ -275,3 +275,23 @@ async function loadHome() {
 }
 
 window.addEventListener('load', loadHome);
+
+// 「おすすめのメニュー」を 自動で新しくする [Myat]
+//   お店が admin でメニューを OFF にしたり 具材が品切れになったら、再読み込みなしで グレー (売り切れ) にする。
+//   3秒ごと (別のタブを見ているあいだは止める) / タブに戻ったとき。スクロールの位置は そのまま。
+let lastMenuHtml = null;
+async function refreshMenuCards() {
+  const track = document.getElementById('menuTrack');
+  if (!track || document.hidden) return;
+  const res = await callApi('GET', '../api/menus.php');
+  if (!res.success) return;                       // 失敗: いまの表示のまま
+  const html = res.data.filter(m => !m.is_custom).slice(0, 10).map(menuCard).join('');
+  if (lastMenuHtml === null) { lastMenuHtml = track.innerHTML; }
+  if (html === lastMenuHtml) return;              // 変わっていなければ 作り直さない (写真がちらつかない)
+  lastMenuHtml = html;
+  const x = track.scrollLeft;
+  track.innerHTML = html;
+  track.scrollLeft = x;
+}
+setInterval(refreshMenuCards, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMenuCards(); });

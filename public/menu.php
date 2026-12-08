@@ -104,27 +104,38 @@ async function loadMenus() {
   noHit.classList.toggle('d-none', isDrink || dishes.length > 0);
 }
 
-// ドリンク (ジュース)。お店が OFF にしていたり 1つもなければ、セクションも カテゴリも 出さない。
+// ドリンク (ジュース)。1つもなければ セクションごと 出さない。
+// お店が OFF にしたものは グレーで「売り切れ」(押せない)。3秒ごとに 自動で 新しくする [Myat]
 let juices = null;
+let juiceHtml = null;
 async function loadJuices() {
-  const res = await callApi('GET', '../api/juices.php');
-  juices = res.success ? res.data : [];
-  if (!juices.length) return;
-  document.getElementById('juiceList').innerHTML = juices.map(j => `
-    <div class="juice-card">
+  const res = await callApi('GET', '../api/juices.php?with_off=1');
+  if (!res.success) { if (juices === null) juices = []; return; }   // 自動更新の失敗: いまの表示のまま
+  const first = juices === null;
+  juices = res.data;
+  const html = juices.map(j => {
+    const off = !j.is_available;
+    return `
+    <div class="juice-card${off ? ' is-soldout' : ''}">
       <div class="juice-media${j.image_url ? '' : ' no-img'}">${j.image_url ? `<img src="${esc(j.image_url)}" alt="${esc(j.name)}" onerror="this.parentElement.classList.add('no-img');this.remove()">` : ''}<span class="juice-emoji">🥤</span></div>
       <div class="juice-body">
         <div class="juice-name">${esc(j.name)}</div>
         ${j.description ? `<div class="caption">${esc(j.description)}</div>` : ''}
         <div class="row cz-between">
           <span class="price">${yen(j.price)}</span>
-          <button type="button" class="btn btn-chili btn-sm" data-dadd="${j.id}">＋ 追加</button>
+          ${off
+            ? '<span class="badge badge-soldout">売り切れ</span>'
+            : `<button type="button" class="btn btn-chili btn-sm" data-dadd="${j.id}">＋ 追加</button>`}
         </div>
       </div>
-    </div>`).join('');
-  shownHtml = null;   // 「ドリンク」のカテゴリを出すために 作り直す
-  loadMenus();
+    </div>`;
+  }).join('');
+  if (html === juiceHtml) return;   // 変わっていなければ 作り直さない (写真がちらつかない)
+  juiceHtml = html;
+  document.getElementById('juiceList').innerHTML = html;
+  if (first) { shownHtml = null; loadMenus(); }   // はじめて: 「ドリンク」の表示を 決めるために 作り直す
 }
+setInterval(() => { if (!document.hidden) loadJuices(); }, 3000);
 
 // ドリンクを カートに入れる (カート画面と同じ API)
 document.getElementById('juiceList').addEventListener('click', async (e) => {

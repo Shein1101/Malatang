@@ -11,10 +11,29 @@ include '../includes/admin_header.php';
   <h1>スープ・辛さ管理</h1>
   <p id="message"></p>
 
+  <!-- ============ スープあり / スープなし [Myat] ============ -->
+  <section class="mb-5">
+    <h2 class="h4">スープあり / スープなし</h2>
+    <p class="caption">OFF にした方は、お客さんのカスタマイズ画面で「売り切れ」（グレー）になり、選べません。どちらか 1つは ON にしてください。</p>
+    <div class="card card-body">
+      <div class="d-flex flex-wrap gap-4 align-items-center">
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="brothWith">
+          <label class="form-check-label" for="brothWith"><b>スープあり</b> <span id="brothWithLabel" class="caption"></span></label>
+        </div>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="brothWithout">
+          <label class="form-check-label" for="brothWithout"><b>スープなし（汁なし）</b> <span id="brothWithoutLabel" class="caption"></span></label>
+        </div>
+        <button type="button" id="brothSave" class="btn btn-sm btn-outline">保存</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ スープ (味) ============ -->
   <section class="mb-5">
     <h2 class="h4">スープ（味）</h2>
-    <p class="caption">「販売」を OFF にしたスープは、お客さんのカスタマイズ画面に出ません。値段を変えると履歴に残ります。</p>
+    <p class="caption">「販売」を OFF にしたスープは、お客さんのカスタマイズ画面で「売り切れ」（グレー）になり、選べません。値段を変えると履歴に残ります。</p>
 
     <form id="addSoup" class="card card-body mb-3">
       <h3 class="h6">スープを追加</h3>
@@ -94,6 +113,12 @@ function say(text, ok) {
 async function loadList() {
   const res = await callApi('GET', '../api/options.php?all=1');
   if (!res.success) { say(res.error, false); return; }
+
+  // --- スープあり / なし ---
+  const broth = res.data.broth || { with_soup: true, without_soup: true };
+  document.getElementById('brothWith').checked = broth.with_soup;
+  document.getElementById('brothWithout').checked = broth.without_soup;
+  showBrothLabels();
 
   // --- スープ ---
   let soupRows = '';
@@ -191,6 +216,26 @@ document.getElementById('addForm').addEventListener('submit', async (e) => {
   });
   if (res.success) { say(`「${form.level.value}（${form.name.value}）」を追加しました`, true); form.reset(); loadList(); }
   else { say(res.error, false); }
+});
+
+// ============ スープあり / なし 保存 [Myat] ============
+function showBrothLabels() {
+  for (const id of ['brothWith', 'brothWithout']) {
+    document.getElementById(id + 'Label').textContent = document.getElementById(id).checked ? 'ON' : 'OFF';
+  }
+}
+document.getElementById('brothWith').addEventListener('change', showBrothLabels);
+document.getElementById('brothWithout').addEventListener('change', showBrothLabels);
+document.getElementById('brothSave').addEventListener('click', async () => {
+  const withSoup = document.getElementById('brothWith').checked;
+  const withoutSoup = document.getElementById('brothWithout').checked;
+  if (!withSoup && !withoutSoup) {
+    say('「スープあり」と「スープなし」の どちらかは ON にしてください', false);
+    return;
+  }
+  const res = await callApi('PUT', '../api/options.php?type=broth', { with_soup: withSoup, without_soup: withoutSoup });
+  say(res.success ? 'スープあり / なし を保存しました' : res.error, res.success);
+  if (!res.success) loadList();   // 失敗したら 今の設定に もどす
 });
 
 window.addEventListener('load', loadList);

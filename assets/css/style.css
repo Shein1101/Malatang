@@ -1424,6 +1424,137 @@ body.admin-login main form, body.admin-login main .card { padding: 28px; backgro
   .b-hero:has(.b-art-photo) { padding-top: 290px; }
 }
 
+/* スープなどの チップ: 売り切れ (お店が OFF) → グレー・押せない [Myat] */
+.chip.is-soldout {
+  opacity: .5; filter: grayscale(1); cursor: not-allowed;
+  background: var(--soft); color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25);
+}
+.chip.is-soldout .chip-soldout {
+  margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-pill);
+  background: var(--muted); color: #fff; font-size: 10px; font-weight: 800; text-decoration: none; display: inline-block;
+}
+
+/* ドリンク: お店が OFF → グレーで「売り切れ」(メニュー画面 / カートの横スクロール) [Myat] */
+.juice-card.is-soldout .juice-media,
+.drink-mini.is-soldout .dm-media { filter: grayscale(1); opacity: .55; }
+.juice-card.is-soldout .juice-name,
+.juice-card.is-soldout .price,
+.drink-mini.is-soldout .dm-name,
+.drink-mini.is-soldout .dm-price { color: var(--muted); }
+.drink-mini .dm-soldout {
+  padding: 2px 8px; border-radius: var(--radius-pill); background: var(--disabled-bg, var(--soft));
+  color: var(--muted); font-size: 11px; font-weight: 800;
+}
+
+/* お支払い: 使えるカード / 入力中のブランド [Myat] */
+.card-brands { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-brands span {
+  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 8px;
+  font-size: 11px; font-weight: 900; letter-spacing: .03em; color: var(--muted); background: var(--surface);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.card-brands span.is-on { color: #fff; background: var(--chili); border-color: var(--chili); }
+.card-num-wrap { position: relative; }
+.card-num-wrap .input { padding-right: 110px; letter-spacing: .06em; }
+.card-brand-tag {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  padding: 2px 8px; border-radius: 6px; background: var(--chili-soft); color: var(--chili); font-size: 11px; font-weight: 900;
+}
+
+/* ===== 注文の 受付 / キャンセル / 時間調整 (Uber Eats のように) [Myat] ===== */
+.prep-box { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius); background: var(--soft); }
+.prep-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.prep-chip {
+  min-width: 52px; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer;
+}
+.prep-chip.is-on { background: var(--chili); border-color: var(--chili); color: #fff; }
+.eta-line { padding: 8px 12px; border-radius: var(--radius); background: var(--soft); font-size: 13px; }
+.eta-line.is-late { background: var(--chili-soft); color: var(--chili); font-weight: 800; }
+
+/* 新しい注文の ポップアップ / キャンセル理由 */
+.incoming {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px;
+  background: rgba(20, 10, 8, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.incoming[hidden] { display: none; }
+.inc-card {
+  width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 12px;
+  padding: 22px; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  animation: inc-in .25s ease-out;
+}
+.inc-head { display: flex; gap: 12px; align-items: flex-start; }
+.inc-bell {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--chili); font-size: 24px; animation: nob-pulse 1.6s ease-in-out infinite;
+}
+.inc-kicker { margin: 0; font-size: 12px; font-weight: 900; color: var(--chili); letter-spacing: .04em; }
+.inc-head h2 { margin: 2px 0; font-size: 20px; font-weight: 900; }
+.inc-head .caption { margin: 0; }
+.inc-items { max-height: 220px; overflow: auto; }
+.inc-allergy { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--chili-soft); color: var(--chili); font-weight: 800; }
+.inc-label { margin: 4px 0 0; font-size: 13px; font-weight: 900; }
+.inc-accept { min-height: 54px; font-size: 16px; }
+.inc-sub { display: flex; justify-content: space-between; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .inc-card, .inc-bell { animation: none; } }
+
+/* 注文履歴: お店の状況 (受付待ち / 出来上がり予定 / キャンセル理由) [Myat] */
+.order-note { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--soft); font-size: 13px; color: var(--muted); }
+.order-note.is-on { background: var(--green-soft, #e6f4ea); color: var(--green-ink, #1e7b3c); }
+.order-note.is-cancel { background: var(--chili-soft); color: var(--chili); }
+@keyframes inc-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+
+/* 注文一覧: 日ごとの 見出し (完了・支払い済み) [Myat] */
+.order-group.day-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px;
+  margin-top: 10px; padding: 10px 4px 8px; border-bottom: 2px solid var(--line);
+}
+.order-group.day-head:first-child { margin-top: 0; }
+.day-head .day-date { font-size: 17px; font-weight: 900; color: var(--ink); }
+.day-head .day-meta { font-size: 13px; color: var(--muted); }
+.day-head .day-meta b { color: var(--chili); font-size: 15px; }
+
+/* ===== 売上 (admin/sales.php) [Myat] ===== */
+.sales-page .section-head { align-items: flex-end; }
+.month-pick { display: flex; align-items: center; gap: 10px; }
+.month-pick b { min-width: 7.5em; text-align: center; font-size: 18px; }
+.sales-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi { display: grid; gap: 4px; padding: 16px 18px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--card-border, var(--line)); box-shadow: var(--shadow); }
+.kpi-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+.kpi-num { font-size: 26px; font-weight: 900; color: var(--ink); line-height: 1.1; }
+.kpi-num small { font-size: 13px; margin-left: 2px; color: var(--muted); }
+.kpi-main .kpi-num { font-size: 32px; }
+.kpi-diff { font-size: 12px; color: var(--muted); font-weight: 700; }
+.kpi-diff.is-up { color: var(--green-ink, #1e7b3c); }
+.kpi-diff.is-down { color: var(--chili); }
+.sales-chart { display: grid; gap: 10px; margin-bottom: 18px; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.chart-box { width: 100%; overflow-x: auto; }
+.bar-svg { display: block; width: 100%; height: auto; }
+.bar-svg .grid { stroke: var(--line); stroke-width: 1; }
+.bar-svg .grid.base { stroke: var(--line-strong); }
+.bar-svg .axis { fill: var(--muted); font-size: 11px; }
+.bar-svg .axis.is-active { fill: var(--ink); font-weight: 900; }
+.bar-svg .bar { fill: var(--chili); opacity: .85; pointer-events: none; }
+.bar-svg .axis { pointer-events: none; }
+.bar-svg .bar.is-active { opacity: 1; }
+.bar-svg .hit { fill: transparent; cursor: default; }
+.bar-svg .hit[tabindex] { cursor: pointer; }
+.bar-svg .hit.is-hover, .bar-svg .hit:focus { fill: var(--chili-soft); outline: none; }
+.chart-tip {
+  position: absolute; z-index: 300; display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; pointer-events: none;
+  background: var(--ink); color: var(--surface); font-size: 12px; box-shadow: var(--shadow);
+}
+.chart-tip[hidden] { display: none; }
+.chart-tip b { font-size: 12px; }
+.chart-tip span:nth-child(2) { font-size: 15px; font-weight: 900; }
+.chart-tip .caption { color: inherit; opacity: .75; }
+.chart-table summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--muted); }
+.sales-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
+.sales-grid .sales-chart { margin-bottom: 0; }
+@media (max-width: 900px) { .sales-grid { grid-template-columns: minmax(0, 1fr); } }
+.top-menus { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+.top-menus li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; }
 
 /* ホームのヒーロー: ハートのどんぶりの写真 (左に文字、右にどんぶり) [Zan] */
 .b-hero:has(.b-photo-heart) { background: #B3121A; }
