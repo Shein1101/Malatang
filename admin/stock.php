@@ -13,6 +13,10 @@ include '../includes/admin_header.php';
   <h1>具材・在庫</h1>
   <p class="caption">お客さんが注文すると「残り」が自動で減ります（メニューに最初から入っている具材も）。「売れた」= 在庫 − 残り。残りが 0 になると自動で品切れになります。
     この表は 30 秒ごとに自動で新しくなります（入力中は止まります）。<span id="updatedAt"></span></p>
+  <!-- プランで 在庫・品切れを変えられないとき (Lite) に出すお知らせ -->
+  <div id="stockLock" class="alert alert-warning py-2 px-3" hidden>
+    在庫・品切れ（残り・在庫・販売の ON/OFF）を更新するには <b>スタンダード以上</b>のプランが必要です。具材の追加・削除・値段の変更はできます。<a href="subscription.php">プランを見る →</a>
+  </div>
   <!-- プランで 具材の写真を変えられないとき (Lite) に出すお知らせ -->
   <div id="planLock" class="alert alert-warning py-2 px-3" hidden>
     具材の写真を変えるには <b>スタンダード以上</b>のプランが必要です。<a href="subscription.php">プランを見る →</a>
@@ -100,6 +104,9 @@ function esc(s) {
 // プランで 具材の写真を変えられるか (Standard 以上)。サーバーも api/ingredients.php で同じ判定。
 const CAN_PHOTO = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.ingredient_photo);
 document.getElementById('planLock').hidden = CAN_PHOTO;
+// プランで 在庫・品切れを更新できるか (Standard 以上)。サーバーも api/ingredients.php で同じ判定。
+const CAN_STOCK = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.stock_edit);
+document.getElementById('stockLock').hidden = CAN_STOCK;
 function say(text, ok) {
   if (window.showToast) window.showToast(text, !ok);
   const msg = document.getElementById('message');
@@ -168,19 +175,19 @@ async function loadList() {
         <td><input class="form-control form-control-sm" style="width:80px" maxlength="20" placeholder="例: 50g"
                    id="portion-${i.id}" value="${esc(i.portion)}"></td>
         <td><input type="number" min="0" class="form-control form-control-sm" style="width:80px"
-                   id="weekly-${i.id}" value="${i.weekly_stock}"></td>
+                   id="weekly-${i.id}" value="${i.weekly_stock}" ${CAN_STOCK ? '' : 'disabled title="スタンダード以上のプランが必要です"'}></td>
         <td>
           <input type="number" min="0" class="form-control form-control-sm ${red}" style="width:80px"
-                 id="stock-${i.id}" value="${i.stock}">
+                 id="stock-${i.id}" value="${i.stock}" ${CAN_STOCK ? '' : 'disabled title="スタンダード以上のプランが必要です"'}>
           <div class="progress mt-1" style="height:4px;width:80px" title="残り ${pct}%">
             <div class="progress-bar ${state === 'ok' ? 'bg-success' : 'bg-danger'}" style="width:${pct}%"></div>
           </div>
         </td>
         <td>${sold}</td>
         <td>
-          <div class="form-check form-switch" ${i.stock <= 0 ? 'title="残りを増やすと販売できます"' : ''}>
+          <div class="form-check form-switch" ${!CAN_STOCK ? 'title="スタンダード以上のプランが必要です"' : (i.stock <= 0 ? 'title="残りを増やすと販売できます"' : '')}>
             <input class="form-check-input" type="checkbox" role="switch"
-                   data-switch="${i.id}" ${i.is_available ? 'checked' : ''} ${i.stock <= 0 ? 'disabled' : ''}>
+                   data-switch="${i.id}" ${i.is_available ? 'checked' : ''} ${(!CAN_STOCK || i.stock <= 0) ? 'disabled' : ''}>
             <label class="form-check-label">${saleLabel(i.is_available)}</label>
           </div>
         </td>

@@ -82,13 +82,25 @@ const PLANS = [
     rows: [['初期費用', '8万円'], ['月額', '9,800円'], ['手数料', 'なし']] },
 ];
 
-// できることの比較表：[ラベル, lite, standard, pro]（✓ / ✗ / 文字）
+// できることの比較表：[ラベル, lite, standard, pro]（✓ / ✗ / 文字）。[ラベル] 1個だけ = 見出し行。
+// 機能ルールの正本は PHP の includes/plan.php の plan_features()。ここは その表示。
 const ROWS = [
-  ['デザイン・色の変更',                    '既定のチリ赤のみ', '1つ選べる', '2つ選べる'],
-  ['レビューを隠す / 削除',                  false,             true,        true],
-  ['レビューに返信',                        false,             false,       '準備中'],
-  ['メニュー具材の「外せる/外せない」編集',   false,             true,        true],
-  ['具材の写真を変える',                      false,             true,        true],
+  ['お客様向け'],
+  ['具材・辛さを選ぶ注文画面／料金計算',       true,  true, true],
+  ['決済・注文履歴・お気に入り',               true,  true, true],
+  ['Family & Friends（レシピ共有）',           false, true, true],
+  ['店舗オーナー向け'],
+  ['注文の確認',                               true,  true, true],
+  ['メニュー・価格の編集',                     true,  true, true],
+  ['具材の追加・削除',                         true,  true, true],
+  ['在庫・品切れの更新',                       false, true, true],
+  ['店舗ページの編集（写真・お知らせ）',        false, true, true],
+  ['メニュー具材の「外せる/外せない」編集',     false, true, true],
+  ['具材の写真を変える',                        false, true, true],
+  ['レビューを隠す / 削除',                     false, true, true],
+  ['レビューに返信',                           false, false, '準備中'],
+  ['デザイン・色の変更',                        '既定のチリ赤のみ', '1つ選べる', '2つ選べる'],
+  ['複数店舗の管理',                           false, false, true],
 ];
 const mark = (v) => v === true ? '<span class="text-success">✓</span>'
                : v === false ? '<span class="text-muted">✗</span>'
@@ -117,7 +129,9 @@ function render() {
   }).join('');
 
   document.getElementById('matrixBody').innerHTML = ROWS.map(r =>
-    `<tr><td>${r[0]}</td><td class="text-center">${mark(r[1])}</td><td class="text-center">${mark(r[2])}</td><td class="text-center">${mark(r[3])}</td></tr>`
+    r.length === 1
+      ? `<tr class="table-light"><th colspan="4">${r[0]}</th></tr>`
+      : `<tr><td>${r[0]}</td><td class="text-center">${mark(r[1])}</td><td class="text-center">${mark(r[2])}</td><td class="text-center">${mark(r[3])}</td></tr>`
   ).join('');
 }
 

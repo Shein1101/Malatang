@@ -10,9 +10,17 @@
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/plan.php';   // require_feature(): プランで機能を止める
 
 $method = require_method('GET', 'POST', 'PUT', 'DELETE');
 require_login();
+
+// Family & Friends（レシピ共有）を 使えるのは Standard 以上のお店だけ。
+// 見るだけ (GET) は許す。追加・変更・削除は止める。includes/plan.php が唯一の正。
+if ($method !== 'GET') {
+    require_feature($pdo, 'recipe_sharing');
+}
+
 $user_id   = (int) current_user_id();
 $friend_id = (int) ($_GET['friend_id'] ?? 0);
 

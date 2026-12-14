@@ -22,6 +22,10 @@ function current_plan(PDO $pdo): string {
 //   reviews_reply     … レビューに 返信 できる  ※UI はまだ未実装
 //   menu_removability … メニューの具材ごとに「外せる / 外せない」を編集できる
 //   ingredient_photo  … 具材の写真を 変えられる (Lite は 変えられない)
+//   recipe_sharing    … Family & Friends（レシピ共有）を 使える (Lite は 使えない)
+//   stock_edit        … 在庫・品切れの更新 ができる (Lite は できない)
+//   store_page        … 店舗ページの編集（写真・お知らせ）ができる (Lite は できない)
+//   multi_store       … 複数店舗の管理 (Pro だけ) ※UI はまだ未実装
 function plan_features(string $plan): array {
     $standard_up = in_array($plan, ['standard', 'pro'], true);
     return [
@@ -30,6 +34,10 @@ function plan_features(string $plan): array {
         'reviews_reply'     => $plan === 'pro',
         'menu_removability' => $standard_up,
         'ingredient_photo'  => $standard_up,
+        'recipe_sharing'    => $standard_up,
+        'stock_edit'        => $standard_up,
+        'store_page'        => $standard_up,
+        'multi_store'       => $plan === 'pro',
     ];
 }
 

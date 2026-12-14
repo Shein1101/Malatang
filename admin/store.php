@@ -9,6 +9,10 @@ include '../includes/admin_header.php';
 <main class="container">
   <h1>店舗ページ編集</h1>
   <p class="caption">ここで変えた「お店の説明・住所・電話・営業時間・SNS（LINE / Instagram / X）」は、お客さんのホーム画面の下（フッターの「お店について」「アクセス」「SNS」）にすぐ出ます。ホームのバナーや並び順は <a href="home.php">ホーム編集</a> で変えられます。</p>
+  <!-- プランで 店舗ページ（写真・お知らせ）を編集できないとき (Lite) に出すお知らせ -->
+  <div id="planLock" class="alert alert-warning py-2 px-3" hidden>
+    店舗ページの<b>写真・お知らせ</b>とトップ写真を編集するには <b>スタンダード以上</b>のプランが必要です。店名・連絡先・営業時間などの基本情報は変えられます。<a href="subscription.php">プランを見る →</a>
+  </div>
   <p id="message"></p>
 
   <!-- ========== 1. お店の情報 ========== -->
@@ -89,6 +93,22 @@ include '../includes/admin_header.php';
 
 <script>
 const API = '../api/store.php';
+// プランで 店舗ページ（写真・お知らせ・トップ写真）を編集できるか (Standard 以上)。サーバーも api/store.php で同じ判定。
+const CAN_STORE = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.store_page);
+document.getElementById('planLock').hidden = CAN_STORE;
+
+// Lite のときは 写真・お知らせ・トップ写真 の入力を止める（基本情報フォームはそのまま使える）
+function applyStoreLock() {
+  if (CAN_STORE) return;
+  const off = (el) => { if (el) { el.disabled = true; el.title = 'スタンダード以上のプランが必要です'; } };
+  // トップ写真を選ぶボタン
+  off(document.getElementById('bannerFile'));
+  document.querySelector('#storeForm [name="banner_url"]')?.setAttribute('disabled', '');
+  // 写真フォーム・お知らせフォーム と、表の中のボタン/スイッチ
+  document.querySelectorAll('#photoForm input, #photoForm button, #newsForm input, #newsForm button, #newsForm textarea, #photoList input, #photoList button, #newsList input, #newsList button')
+    .forEach(off);
+}
+
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
@@ -149,6 +169,8 @@ async function loadAll() {
       </tr>`;
   }
   document.getElementById('newsList').innerHTML = rows || '<tr><td colspan="4">お知らせはまだありません</td></tr>';
+
+  applyStoreLock();   // Lite のときは 写真・お知らせ の入力を止める
 }
 
 // ---------- 1. お店の情報を保存 ----------

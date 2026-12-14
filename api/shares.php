@@ -15,9 +15,17 @@ require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/bowl.php';
+require __DIR__ . '/../includes/plan.php';   // require_feature(): プランで機能を止める
 
 $method = require_method('GET', 'POST', 'DELETE');
 require_login();
+
+// Family & Friends（レシピ共有）を 使えるのは Standard 以上のお店だけ。
+// 見る (GET)・消す (DELETE) は許す。送る/カートに入れる (POST) は止める。
+if ($method === 'POST') {
+    require_feature($pdo, 'recipe_sharing');
+}
+
 $user_id = (int) current_user_id();
 $id      = (int) ($_GET['id'] ?? 0);
 

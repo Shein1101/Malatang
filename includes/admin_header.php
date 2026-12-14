@@ -12,7 +12,8 @@ $current   = basename($_SERVER['PHP_SELF']);
 
 // 今のプランを読み、各ページの JS が window.ADMIN_FEATURES で使えるようにする
 $adminPlan     = 'lite';
-$adminFeatures = ['designs' => 0, 'reviews_moderate' => false, 'reviews_reply' => false, 'menu_removability' => false];
+$adminFeatures = ['designs' => 0, 'reviews_moderate' => false, 'reviews_reply' => false, 'menu_removability' => false,
+                  'ingredient_photo' => false, 'recipe_sharing' => false, 'stock_edit' => false, 'store_page' => false, 'multi_store' => false];
 if (empty($isLoginPage)) {
     require_once __DIR__ . '/db.php';     // $pdo
     require_once __DIR__ . '/plan.php';   // current_plan() / plan_features()

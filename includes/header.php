@@ -3,8 +3,13 @@
 // $pageTitle can be set by the page before including this file.
 require_once __DIR__ . '/asset.php';  // asset_url(): CSS / JS の URL
 require_once __DIR__ . '/auth.php';   // starts the session, gives current_user_id()
+require_once __DIR__ . '/db.php';     // $pdo
+require_once __DIR__ . '/plan.php';   // current_plan() / plan_features()
 $pageTitle = $pageTitle ?? 'Chilli 鍋';
 $loggedIn  = current_user_id() !== null;
+// お店のプランで使える機能 (Family & Friends など)。画面の出し分けに使う。正本は includes/plan.php。
+$storeFeatures = plan_features(current_plan($pdo));
+$canShare      = !empty($storeFeatures['recipe_sharing']);
 // tabbar: 今のページのタブを赤くする
 $current   = basename($_SERVER['SCRIPT_NAME']);
 // ヘッダーの検索欄: 今の検索語を残す
@@ -23,8 +28,10 @@ $tab = function (array $pages) use ($current) {
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <!-- Our own styles -->
   <link rel="stylesheet" href="<?= asset_url('assets/css/style.css') ?>">
+  <!-- お店のプランで使える機能 (JS が UI を出し分けるのに使う) -->
+  <script>window.STORE_FEATURES = <?= json_encode($storeFeatures) ?>;</script>
 </head>
-<body class="has-tabbar shell">
+<body class="has-tabbar shell<?= $canShare ? '' : ' feat-no-share' ?>">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1 3.5-1.6 5.2-1.6 8 0 1.3.8 2.3 2 2.3s2-1 2-2.4c0-.8-.2-1.5-.6-2.2 2.9 1.6 4.7 4.6 4.7 7.6A6.5 6.5 0 0 1 12 22a6.5 6.5 0 0 1-6.5-6.7c0-4.3 3.3-6.6 4.4-10.2.3.9.4 1.7.3 2.6C12.5 6 13 4 12 2Z"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
@@ -76,7 +83,7 @@ $tab = function (array $pages) use ($current) {
         <nav class="acct-list" id="acctList" aria-label="アカウント" hidden>
           <a href="favorites.php"><svg><use href="#i-heart"></use></svg>お気に入り</a>
           <a href="history.php"><svg><use href="#i-receipt"></use></svg>注文履歴</a>
-          <a href="friends.php"><svg><use href="#i-users"></use></svg>ファミリー&フレンズ</a>
+          <?php if ($canShare): ?><a href="friends.php"><svg><use href="#i-users"></use></svg>ファミリー&フレンズ</a><?php endif; ?>
           <a href="logout.php"><svg><use href="#i-logout"></use></svg>ログアウト</a>
         </nav>
       </div>

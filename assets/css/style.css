@@ -617,6 +617,10 @@ a.card-bowl:hover .pick .arrow { background: rgba(255, 255, 255, .2); }
 .cart-item-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
 
 /* 友達にシェア: readable (not solid red, no person icon) */
+/* プランが Lite のお店では「友達にシェア」ボタンを出さない (includes/header.php が body に付ける) */
+body.feat-no-share [data-share],
+body.feat-no-share #shareRecipe,
+body.feat-no-share #shareOrderBtn { display: none !important; }
 .btn-share { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 .btn-share:hover { background: var(--surface); color: var(--ink); border-color: var(--ink); }
 

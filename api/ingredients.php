@@ -124,6 +124,13 @@ if ($method === 'PUT') {
 
     // 3. ပို့လိုက်တဲ့ field တွေကိုပဲ ပြင်မယ်
     $in = read_json();
+
+    // 在庫・残り・品切れ(販売ON/OFF) の変更は Standard 以上だけ (プランで止める)。
+    // 具材の「追加・削除・値段・名前」は どのプランでもできる。includes/plan.php が唯一の正。
+    if (isset($in['stock']) || isset($in['weekly_stock']) || isset($in['is_available'])) {
+        require_feature($pdo, 'stock_edit');
+    }
+
     $sets = [];     // SQL ရဲ့ "price = ?" လို အပိုင်းတွေ
     $values = [];   // ? နေရာမှာ ဝင်မယ့် တန်ဖိုးတွေ
 

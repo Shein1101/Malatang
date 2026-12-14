@@ -145,6 +145,15 @@ if ($type === '') {
             send_error('プランは lite / standard / pro のどれかにしてください', 400);
         }
     }
+    // トップ写真 (banner) を「変える」のは「店舗ページの編集」= Standard 以上だけ。
+    // 店名・連絡先・営業時間・営業中・プランなどは どのプランでも変えられる。
+    // 基本情報フォームは banner_url を そのまま送り返すので、値が変わった時だけ止める。
+    if (array_key_exists('banner_url', $in)) {
+        $curBanner = (string) $pdo->query('SELECT banner_url FROM store_settings WHERE id = 1')->fetchColumn();
+        if (trim((string) $in['banner_url']) !== $curBanner) {
+            require_feature($pdo, 'store_page');
+        }
+    }
     update_fields($pdo, 'store_settings', 1, $in, [
         'store_name' => 'text', 'description' => 'text', 'address' => 'text', 'phone' => 'text',
         'line_url' => 'text', 'instagram_url' => 'text', 'x_url' => 'text',
@@ -156,6 +165,7 @@ if ($type === '') {
 
 // ---------- 写真 ----------
 if ($type === 'photo') {
+    require_feature($pdo, 'store_page');   // 店舗ページの写真は Standard 以上だけ
     $fields = ['image_url' => 'text', 'caption' => 'text', 'sort_order' => 'int', 'is_visible' => 'bool'];
 
     if ($method === 'POST') {
@@ -177,6 +187,7 @@ if ($type === 'photo') {
 
 // ---------- お知らせ ----------
 if ($type === 'announcement') {
+    require_feature($pdo, 'store_page');   // お知らせは Standard 以上だけ
     $fields = ['title' => 'text', 'body' => 'text', 'is_published' => 'bool', 'start_date' => 'date', 'end_date' => 'date'];
 
     if ($method === 'POST') {

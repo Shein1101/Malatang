@@ -13,7 +13,19 @@ require_login();
 
 $pageTitle = 'ファミリー&フレンズ | Chilli 鍋';
 include '../includes/header.php';
+
+// お店のプランが Lite のときは この機能を使えない (サーバーも api/shares.php / api/friends.php で止める)
+if (!$canShare):
 ?>
+<main class="container page">
+  <h1 class="title">ファミリー&フレンズ</h1>
+  <div class="empty">
+    <svg><use href="#i-lock"></use></svg>
+    <p>この機能は今は使えません。<br>お店が <b>スタンダード以上</b>のプランになると、レシピを家族や友達にシェアできます。</p>
+    <a class="btn btn-outline btn-sm" href="store.php">ホームにもどる</a>
+  </div>
+</main>
+<?php include '../includes/footer.php'; return; endif; ?>
 
 <main class="container page">
   <h1 class="title">ファミリー&フレンズ</h1>

@@ -48,7 +48,7 @@ include '../includes/header.php';
   <div class="tile-grid mb-4">
     <a class="tile" href="history.php"><svg><use href="#i-receipt"></use></svg>注文履歴</a>
     <a class="tile" href="favorites.php"><svg><use href="#i-heart"></use></svg>お気に入り</a>
-    <a class="tile" href="friends.php"><svg><use href="#i-users"></use></svg>ファミリー&フレンズ</a>
+    <?php if ($canShare): ?><a class="tile" href="friends.php"><svg><use href="#i-users"></use></svg>ファミリー&フレンズ</a><?php endif; ?>
     <a class="tile" href="customize.php"><svg><use href="#i-bowl"></use></svg>自分で作る</a>
     <a class="tile" href="cart.php"><svg><use href="#i-cart"></use></svg>カート</a>
     <a class="tile" href="logout.php"><svg><use href="#i-logout"></use></svg>ログアウト</a>
