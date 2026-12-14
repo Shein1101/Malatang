@@ -9,6 +9,7 @@
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/plan.php';   // require_feature(): プランで機能を止める
 
 $method = require_method('GET', 'POST', 'PUT', 'DELETE');
 
@@ -79,6 +80,7 @@ if ($method === 'POST') {
 
 // ========== ここから admin ==========
 require_admin();
+require_feature($pdo, 'reviews_moderate');   // 隠す/削除は Standard 以上 (Lite は不可)
 $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($id === false) {
     send_error('id が必要です', 400);

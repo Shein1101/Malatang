@@ -12,6 +12,7 @@
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';   // require_admin() → 401 / 403
+require __DIR__ . '/../includes/plan.php';   // plan_features(): 具材の外せる可否を 編集できるか
 
 $method = require_method('GET', 'POST', 'PUT', 'DELETE');   // 🆕
 
@@ -237,6 +238,21 @@ if ($method === 'PUT') {
 
     if (count($sets) === 0 && $items === null) {
         send_error('Nothing to change', 400);
+    }
+
+    // プランが Lite のときは「外せる/外せない」を変えさせない。
+    // 具材の追加・数の変更はできるが、is_removable は 今 DB にある値を そのまま使う
+    // (新しく足した具材は 外せる=1 を既定。春雨など既存の「外せない」は維持される)。
+    if ($items !== null && empty(plan_features(current_plan($pdo))['menu_removability'])) {
+        $prevStmt = $pdo->prepare('SELECT ingredient_id, is_removable FROM menu_ingredients WHERE menu_id = ?');
+        $prevStmt->execute([$id]);
+        $prev = [];
+        foreach ($prevStmt->fetchAll() as $row) {
+            $prev[(int) $row['ingredient_id']] = (int) $row['is_removable'];
+        }
+        foreach ($items as $ingId => [$qty, $removable]) {
+            $items[$ingId] = [$qty, $prev[$ingId] ?? 1];
+        }
     }
 
     // menu と具材を一緒に変える: 全部成功するか、全部なかったことにする

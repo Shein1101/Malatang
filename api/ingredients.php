@@ -8,6 +8,7 @@
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';   // require_admin() → 401 / 403
+require __DIR__ . '/../includes/plan.php';   // require_feature() → プランで機能を止める
 
 $method = require_method('GET', 'POST','PUT','DELETE');   // 🆕 POST and put ကိုပါ ခွင့်ပြုမယ်
 
@@ -166,6 +167,13 @@ if ($method === 'PUT') {
         }
         $sets[] = 'is_available = ?';
         $values[] = $in['is_available'] ? 1 : 0;
+    }
+    if (array_key_exists('image_url', $in)) {
+        // 具材の写真を変えるのは Standard 以上だけ (プランで止める)。includes/plan.php が唯一の正。
+        require_feature($pdo, 'ingredient_photo');
+        $img = trim((string) $in['image_url']);
+        $sets[] = 'image_url = ?';
+        $values[] = $img === '' ? null : $img;
     }
 
     if (count($sets) === 0) {

@@ -13,7 +13,23 @@ include '../includes/admin_header.php';
   <h1>具材・在庫</h1>
   <p class="caption">お客さんが注文すると「残り」が自動で減ります（メニューに最初から入っている具材も）。「売れた」= 在庫 − 残り。残りが 0 になると自動で品切れになります。
     この表は 30 秒ごとに自動で新しくなります（入力中は止まります）。<span id="updatedAt"></span></p>
+  <!-- プランで 具材の写真を変えられないとき (Lite) に出すお知らせ -->
+  <div id="planLock" class="alert alert-warning py-2 px-3" hidden>
+    具材の写真を変えるには <b>スタンダード以上</b>のプランが必要です。<a href="subscription.php">プランを見る →</a>
+  </div>
   <p id="message"></p>
+
+  <style>
+    /* 名前の横の 写真サムネ (クリックで 端末の写真を選ぶ) */
+    .ing-name { display: flex; align-items: center; gap: 10px; }
+    .ing-thumb { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex: none;
+      border-radius: 10px; overflow: hidden; background: var(--soft); color: var(--muted); font-size: 9px; cursor: pointer; }
+    .ing-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .ing-thumb.locked { cursor: not-allowed; opacity: .7; }
+    .ing-thumb .cam { position: absolute; right: 2px; bottom: 2px; width: 15px; height: 15px; border-radius: 50%;
+      background: var(--chili); color: #fff; display: grid; place-items: center; font-size: 9px; line-height: 1; }
+    .ing-thumb.locked .cam { background: var(--muted); }
+  </style>
 
   <!-- 具材を追加 -->
   <form id="addForm" class="card card-body mb-4">
@@ -54,9 +70,9 @@ include '../includes/admin_header.php';
     <div class="tabs" id="catTabs" aria-label="カテゴリ"></div>
     <div class="adm-filter-row">
       <div class="tabs">
-        <button type="button" class="tab" data-filter="all">すべて<span class="tab-count" id="countAll"></span></button>
-        <button type="button" class="tab" data-filter="low">残りわずか<span class="tab-count" id="countLow"></span></button>
-        <button type="button" class="tab" data-filter="out">品切れ<span class="tab-count" id="countOut"></span></button>
+        <button type="button" class="tab" data-filter="all"><svg><use href="#o-list"></use></svg>すべて<span class="tab-count" id="countAll"></span></button>
+        <button type="button" class="tab" data-filter="low"><svg><use href="#o-alert"></use></svg>残りわずか<span class="tab-count" id="countLow"></span></button>
+        <button type="button" class="tab" data-filter="out"><svg><use href="#o-x"></use></svg>品切れ<span class="tab-count" id="countOut"></span></button>
       </div>
       <input id="search" type="search" class="form-control" style="max-width:240px"
              placeholder="具材を検索 (例: えび、きのこ)" autocomplete="off">
@@ -80,6 +96,10 @@ include '../includes/admin_header.php';
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
+
+// プランで 具材の写真を変えられるか (Standard 以上)。サーバーも api/ingredients.php で同じ判定。
+const CAN_PHOTO = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.ingredient_photo);
+document.getElementById('planLock').hidden = CAN_PHOTO;
 function say(text, ok) {
   if (window.showToast) window.showToast(text, !ok);
   const msg = document.getElementById('message');
@@ -133,7 +153,16 @@ async function loadList() {
     const pct = i.weekly_stock > 0 ? Math.min(Math.round(i.stock / i.weekly_stock * 100), 100) : 0;
     rows += `
       <tr data-state="${state}" data-cat="${esc(i.category_name)}" data-name="${esc(i.name)}" data-search="${esc(normalize(i.name + ' ' + i.category_name))}">
-        <td>${esc(i.name)}</td>
+        <td>
+          <div class="ing-name">
+            <label class="ing-thumb ${CAN_PHOTO ? '' : 'locked'}" title="${CAN_PHOTO ? '写真を変える' : 'スタンダード以上のプランが必要です'}">
+              ${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : 'なし'}
+              <span class="cam">＋</span>
+              <input type="file" accept="image/*" data-img="${i.id}" hidden ${CAN_PHOTO ? '' : 'disabled'}>
+            </label>
+            <span>${esc(i.name)}</span>
+          </div>
+        </td>
         <td><input type="number" min="0" class="form-control form-control-sm" style="width:90px"
                    id="price-${i.id}" value="${i.price}"></td>
         <td><input class="form-control form-control-sm" style="width:80px" maxlength="20" placeholder="例: 50g"
@@ -242,10 +271,9 @@ function filterList() {
     head.hidden = !any || (word === '' && category !== 'all');
   });
   renderCatTabs(word !== '');
-  // すべて が赤いのは、本当に全部の具材を見ているときだけ
+  // 選んでいる しぼりこみボタン (すべて/残りわずか/品切れ) を 赤くする
   document.querySelectorAll('.tab[data-filter]').forEach(t => {
-    t.classList.toggle('is-active', t.dataset.filter === filter
-      && (filter !== 'all' || (category === 'all' && word === '')));
+    t.classList.toggle('is-active', t.dataset.filter === filter);
   });
 
   const empty = document.getElementById('noResult');
@@ -265,8 +293,7 @@ document.getElementById('search').addEventListener('input', filterList);
 document.querySelectorAll('.tab[data-filter]').forEach(btn => {
   btn.addEventListener('click', () => {
     filter = btn.dataset.filter;
-    // すべて・残りわずか・品切れ は 全部のカテゴリから見る
-    setCategory('all');
+    // 今選んでいるカテゴリの中で しぼりこむ (カテゴリは変えない)
     if (filter === 'all') document.getElementById('search').value = '';   // すべて = 検索も消して全部見せる
     filterList();
   });
@@ -348,6 +375,25 @@ document.getElementById('list').addEventListener('input', (e) => {
 
 document.getElementById('list').addEventListener('change', async (e) => {
   const el = e.target;
+
+  // 具材の写真を選んだ → api/home.php にアップロード → その URL を具材に保存 (メニューと同じ流れ)
+  if (el.matches('input[data-img]') && el.files.length) {
+    if (!CAN_PHOTO) { say('この機能は今のプランでは使えません', false); return; }
+    say('写真をアップロード中…', true);
+    const fd = new FormData();
+    fd.append('image', el.files[0]);
+    let up;
+    try {
+      up = await fetch('../api/home.php?action=upload', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json());
+    } catch (_) {
+      up = { success: false, error: 'アップロードに失敗しました' };
+    }
+    if (!up.success) { say(up.error || 'アップロードに失敗しました', false); return; }
+    const res = await callApi('PUT', `../api/ingredients.php?id=${el.dataset.img}`, { image_url: up.data.url });
+    say(res.success ? '写真を保存しました' : res.error, res.success);
+    if (res.success) loadList();
+    return;
+  }
 
   // 販売 ON / OFF スイッチは、押したらすぐ保存
   if (el.dataset.switch) {

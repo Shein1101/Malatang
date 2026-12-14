@@ -225,7 +225,7 @@ async function loadReviews(loggedIn) {
     ? reviewFormHtml()
     : '<div class="review-prompt caption">レビューを書くには <a href="login.php">ログイン</a> してください。</div>';
   const list = reviews.length
-    ? `<div class="review-grid">${reviews.map(reviewCard).join('')}</div>`
+    ? `<div class="review-box${reviews.length > 4 ? ' is-scroll' : ''}"><div class="review-grid">${reviews.map(reviewCard).join('')}</div></div>`
     : '<p class="review-empty">まだレビューはありません。最初のひとことをどうぞ！</p>';
   wrap.innerHTML = `<section class="h-section container">${header}${form}${list}</section>`;
 

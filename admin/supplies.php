@@ -56,9 +56,9 @@ include '../includes/admin_header.php';
     <div class="tabs" id="catTabs" aria-label="カテゴリ"></div>
     <div class="adm-filter-row">
       <div class="tabs">
-        <button type="button" class="tab is-active" data-filter="all">状態: すべて</button>
-        <button type="button" class="tab" data-filter="low">残りわずか</button>
-        <button type="button" class="tab" data-filter="out">なくなった</button>
+        <button type="button" class="tab is-active" data-filter="all"><svg><use href="#o-list"></use></svg>すべて</button>
+        <button type="button" class="tab" data-filter="low"><svg><use href="#o-alert"></use></svg>残りわずか</button>
+        <button type="button" class="tab" data-filter="out"><svg><use href="#o-x"></use></svg>なくなった</button>
       </div>
       <input id="search" type="search" class="form-control" style="max-width:260px"
              placeholder="検索 (例: しお、すぷーん)" autocomplete="off">
@@ -225,8 +225,7 @@ document.querySelectorAll('[data-filter]').forEach(btn => {
     filter = btn.dataset.filter;
     document.querySelectorAll('.tab[data-filter]').forEach(t =>
       t.classList.toggle('is-active', t.dataset.filter === filter));
-    // 残りわずか・なくなった は 全部のカテゴリから見る
-    if (filter !== 'all') setCategory('all');
+    // 今選んでいるカテゴリの中で しぼりこむ (カテゴリは変えない)
     filterList();
     if (!btn.classList.contains('tab')) {
       document.getElementById('listTitle').scrollIntoView({ behavior: 'smooth' });

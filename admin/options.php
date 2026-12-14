@@ -37,12 +37,14 @@ include '../includes/admin_header.php';
       </div>
     </form>
 
+    <div class="table-responsive">
     <table class="table align-middle">
       <thead>
         <tr><th>名前</th><th>説明</th><th>値段（円）</th><th>販売</th><th></th></tr>
       </thead>
       <tbody id="soupList"><tr><td colspan="5">読み込み中…</td></tr></tbody>
     </table>
+    </div>
   </section>
 
   <!-- ============ 辛さ ============ -->
@@ -71,12 +73,14 @@ include '../includes/admin_header.php';
       </div>
     </form>
 
+    <div class="table-responsive">
     <table class="table align-middle">
       <thead>
         <tr><th>番号</th><th>説明</th><th>追加料金（円）</th><th>販売</th><th></th></tr>
       </thead>
       <tbody id="list"><tr><td colspan="5">読み込み中…</td></tr></tbody>
     </table>
+    </div>
   </section>
 </main>
 

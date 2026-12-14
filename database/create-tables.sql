@@ -81,6 +81,7 @@ CREATE TABLE store_settings (
     opening_hours VARCHAR(255),               -- e.g. '11:00〜21:00 (火曜定休)'
     is_open BOOLEAN NOT NULL DEFAULT TRUE,
     banner_url VARCHAR(500),                  -- main photo at the top of the store page
+    plan ENUM('lite','standard','pro') NOT NULL DEFAULT 'lite',  -- subscription tier (admin/subscription.php)
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
  

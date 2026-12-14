@@ -35,7 +35,8 @@ include '../includes/admin_header.php';
       メニューの具材がひとつでも品切れになると、そのメニューはお客さんには「売り切れ」になります。</p>
   </form>
  
-  <!-- menu の一覧 -->
+  <!-- menu の一覧 (スマホでは 横スクロール) -->
+  <div class="table-responsive">
   <table class="table align-middle">
     <thead>
       <tr><th>名前</th><th>説明</th><th>値段（円）</th><th>販売</th><th></th></tr>
@@ -46,12 +47,17 @@ include '../includes/admin_header.php';
       <?php endfor; ?>
     </tbody>
   </table>
+  </div>
 
   <!-- 具材ボタンを押すと出る: 最初から入っている具材をえらぶ -->
   <div id="ingPanel" class="card card-body mb-4" hidden>
     <h2 class="h5">「<span id="ingMenuName"></span>」の具材</h2>
     <p class="caption">チェックした具材がこのメニューに最初から入ります（値段はメニューの値段に入っています）。
       「外せない」にすると、お客さんはカスタマイズで外せません。</p>
+    <p class="alert alert-warning py-2 px-3 small" id="ingPlanLock" hidden>
+      今のプラン（<strong>Lite</strong>）では「外せない」の変更はできません（今の設定のまま保存されます）。
+      <a href="subscription.php">Standard 以上</a>で編集できます。
+    </p>
     <input id="ingSearch" type="search" class="form-control mb-2" style="max-width:240px"
            placeholder="具材を検索" autocomplete="off">
     <div id="ingList"></div>
@@ -180,6 +186,9 @@ document.getElementById('list').addEventListener('change', async (e) => {
 
 // 4. 具材パネル: 全部の具材を出して、このメニューに入っているものにチェック
 let ingMenuId = null;
+// プランで 具材の「外せる/外せない」を編集できるか (Standard 以上)。サーバーも api/menus.php で同じ判定。
+const CAN_REMOVABILITY = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.menu_removability);
+
 async function openIngredients(id) {
   const [menuRes, allRes] = await Promise.all([
     callApi('GET', `../api/menus.php?id=${id}`),
@@ -211,7 +220,7 @@ async function openIngredients(id) {
           <input type="number" min="1" class="form-control form-control-sm" style="width:60px"
                  id="qty-${i.id}" value="${cur ? cur.quantity : 1}" title="数">
           <label class="small text-nowrap">
-            <input class="form-check-input" type="checkbox" id="fixed-${i.id}" ${cur && !cur.is_removable ? 'checked' : ''}> 外せない
+            <input class="form-check-input" type="checkbox" id="fixed-${i.id}" ${cur && !cur.is_removable ? 'checked' : ''} ${CAN_REMOVABILITY ? '' : 'disabled title="Lite プランでは変更できません"'}> 外せない
           </label>
         </div>
       </div>`;
@@ -219,6 +228,7 @@ async function openIngredients(id) {
   if (lastCat !== null) html += '</div>';
 
   document.getElementById('ingMenuName').textContent = menuRes.data.name;
+  document.getElementById('ingPlanLock').hidden = CAN_REMOVABILITY;
   document.getElementById('ingList').innerHTML = html;
   document.getElementById('ingSearch').value = '';
   document.getElementById('ingPanel').hidden = false;

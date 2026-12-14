@@ -10,6 +10,7 @@
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/api.php';
 require __DIR__ . '/../includes/auth.php';   // require_admin() → 401 / 403
+require __DIR__ . '/../includes/plan.php';   // PLAN_TIERS (プランの検査)
 
 $method  = require_method('GET', 'POST', 'PUT', 'DELETE');
 
@@ -22,7 +23,7 @@ if ($method === 'GET') {
 
     // 1. お店の情報 (1行だけ)
     $s = $pdo->query('SELECT store_name, description, address, phone, line_url, instagram_url, x_url,
-                             opening_hours, is_open, banner_url, max_custom_ingredients
+                             opening_hours, is_open, banner_url, max_custom_ingredients, plan
                       FROM store_settings WHERE id = 1')->fetch();
     $store = $s ? [
         'store_name'    => $s['store_name'],
@@ -36,6 +37,8 @@ if ($method === 'GET') {
         'is_open'       => (bool) $s['is_open'],
         'banner_url'    => $s['banner_url'],
         'max_custom_ingredients' => (int) $s['max_custom_ingredients'],
+        'plan'          => $s['plan'],
+        'plan_features' => plan_features($s['plan']),
     ] : null;
 
     // 2. 写真 (お客さん: 表示 ON だけ)
@@ -134,11 +137,18 @@ if ($type === '') {
     if (array_key_exists('store_name', $in) && trim((string) $in['store_name']) === '') {
         send_error('Store name is required', 400);
     }
+    // プランは lite / standard / pro のどれかだけ (ENUM を守る)
+    if (array_key_exists('plan', $in)) {
+        $in['plan'] = strtolower(trim((string) $in['plan']));
+        if (!in_array($in['plan'], PLAN_TIERS, true)) {
+            send_error('プランは lite / standard / pro のどれかにしてください', 400);
+        }
+    }
     update_fields($pdo, 'store_settings', 1, $in, [
         'store_name' => 'text', 'description' => 'text', 'address' => 'text', 'phone' => 'text',
         'line_url' => 'text', 'instagram_url' => 'text', 'x_url' => 'text',
         'opening_hours' => 'text', 'is_open' => 'bool', 'banner_url' => 'text',
-        'max_custom_ingredients' => 'int',
+        'max_custom_ingredients' => 'int', 'plan' => 'text',
     ]);
     send_json(['updated' => true]);
 }

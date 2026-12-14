@@ -19,8 +19,6 @@ $tab = function (array $pages) use ($current) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= htmlspecialchars($pageTitle) ?></title>
-  <!-- light / dark: set before paint so there is no flash -->
-  <script src="<?= asset_url('assets/js/theme.js') ?>"></script>
   <!-- Bootstrap 5 (shared design) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <!-- Our own styles -->
@@ -62,14 +60,9 @@ $tab = function (array $pages) use ($current) {
     <?php else: ?>
     <a<?= $tab(['login.php', 'signup.php']) ?> href="login.php"><svg><use href="#i-user"></use></svg>ログイン</a>
     <?php endif; ?>
-    <a href="#footerLocation"><svg><use href="#i-store"></use></svg>アクセス</a>
   </nav>
   <div class="side-foot">
     <div class="side-tools">
-      <button class="theme-toggle" type="button" aria-label="ライトとダークを切り替える">
-        <svg class="i-sun"><use href="#i-sun"></use></svg>
-        <svg class="i-moon"><use href="#i-moon"></use></svg>
-      </button>
       <?php if ($loggedIn): ?>
       <!-- アカウントメニュー: お気に入り・注文履歴・ファミリー&フレンズ・ログアウト。開け閉めは app.js -->
       <div class="acct" id="acctMenu">

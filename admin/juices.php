@@ -33,7 +33,8 @@ include '../includes/admin_header.php';
     </div>
   </form>
 
-  <!-- 一覧 -->
+  <!-- 一覧 (スマホでは 横スクロール) -->
+  <div class="table-responsive">
   <table class="table align-middle">
     <thead>
       <tr><th>画像</th><th>名前</th><th>説明</th><th>値段（円）</th><th>販売</th><th></th></tr>
@@ -44,6 +45,7 @@ include '../includes/admin_header.php';
       <?php endfor; ?>
     </tbody>
   </table>
+  </div>
 </main>
 
 <script>

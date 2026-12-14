@@ -11,10 +11,10 @@ include '../includes/admin_header.php';
     <h1 class="heading">注文一覧</h1>
     <span class="caption" id="updated"></span>
   </div>
-  <!-- カテゴリ (6つ) -->
-  <div class="tabs" id="catTabs" role="tablist"></div>
-  <!-- そのカテゴリの中でさらにしぼる (テイクアウト・配達・要対応 など) -->
-  <div class="tabs adm-sub" id="subTabs"></div>
+  <!-- カテゴリ (セグメント型: 選んだものが白く浮く) -->
+  <div class="ord-seg" id="catTabs" role="tablist"></div>
+  <!-- そのカテゴリの中でさらにしぼる (アイコンつきチップ。選ぶと塗りつぶし) -->
+  <div class="ord-chips" id="subTabs"></div>
 
   <p id="error" class="field-error d-none"></p>
   <div id="orderList" class="grid-2">
@@ -50,7 +50,6 @@ const CATS = [
   { key: 'awaiting',  label: '要対応',      match: o => o.status === 'pending' },
   { key: 'takeaway',  label: 'テイクアウト', match: o => o.order_type === 'takeout'  && !FIN.includes(o.status) },
   { key: 'delivery',  label: '配達',        match: o => o.order_type === 'delivery' && !FIN.includes(o.status) },
-  { key: 'paid',      label: '支払い済み',   match: o => o.payment_status === 'paid' },
   { key: 'cancelled', label: 'キャンセル',   match: o => o.status === 'cancelled' },
   { key: 'finished',  label: '完了',        match: o => o.status === 'completed' },
 ];
@@ -73,12 +72,11 @@ const SUBS = {
     { key: 'cooking', label: '調理待ち',        match: o => o.status === 'pending' },
     { key: 'courier', label: '配達員の集荷待ち', match: o => o.status === 'ready' },
   ],
-  paid: [
-    { key: 'all',      label: 'すべて',      match: () => true },
-    { key: 'takeout',  label: 'テイクアウト', match: o => o.order_type === 'takeout' },
-    { key: 'delivery', label: '配達',        match: o => o.order_type === 'delivery' },
-  ],
 };
+
+// フィルターのアイコン (カテゴリ・サブしぼりこみ の key → 上の <symbol> の id)
+const CAT_ICON = { awaiting: 'o-alert', takeaway: 'o-bag', delivery: 'o-truck', cancelled: 'o-x', finished: 'o-check' };
+const SUB_ICON = { all: 'o-list', takeout: 'o-bag', delivery: 'o-truck', codunpaid: 'o-yen', cooking: 'o-flame', pickup: 'o-user', courier: 'o-truck' };
 
 let allOrders = [];
 let queueNo = new Map();   // 注文 id → 順番 (1, 2, 3…)
@@ -211,15 +209,15 @@ function currentList() {
   return rows;
 }
 
-// カテゴリのタブ (件数つき)
+// カテゴリのタブ (アイコン + 件数つき)
 function renderCatTabs() {
   document.getElementById('catTabs').innerHTML = CATS.map(c => {
     const n = allOrders.filter(c.match).length;
-    return `<button type="button" class="tab ${c.key === cat ? 'is-active' : ''}" data-cat="${c.key}">${c.label}<span class="tab-count">${n}</span></button>`;
+    return `<button type="button" class="${c.key === cat ? 'is-active' : ''}" data-cat="${c.key}"><svg><use href="#${CAT_ICON[c.key] || 'o-list'}"></use></svg>${c.label}<span class="tab-count">${n}</span></button>`;
   }).join('');
 }
 
-// 「さらにしぼる」タブ (件数つき。無いカテゴリでは隠す)
+// 「さらにしぼる」タブ (アイコン + 件数つき。無いカテゴリでは隠す)
 function renderSubTabs() {
   const subs = SUBS[cat];
   const box = document.getElementById('subTabs');
@@ -227,7 +225,7 @@ function renderSubTabs() {
   const base = allOrders.filter(CATS.find(c => c.key === cat).match);
   box.classList.remove('d-none');
   box.innerHTML = subs.map(s =>
-    `<button type="button" class="tab ${s.key === sub ? 'is-active' : ''}" data-sub="${s.key}">${s.label}<span class="tab-count">${base.filter(s.match).length}</span></button>`
+    `<button type="button" class="${s.key === sub ? 'is-active' : ''}" data-sub="${s.key}"><svg><use href="#${SUB_ICON[s.key] || 'o-list'}"></use></svg>${s.label}<span class="tab-count">${base.filter(s.match).length}</span></button>`
   ).join('');
 }
 

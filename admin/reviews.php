@@ -11,6 +11,11 @@ include '../includes/admin_header.php';
   <p class="caption">お客さんがホーム画面で書いたレビューです。<strong>表示</strong>を OFF にするとホームから消えます。ひどい内容は削除できます（書くのはお客さんだけ）。</p>
   <p id="message"></p>
 
+  <div class="alert alert-warning" id="planLock" hidden>
+    今のプラン（<strong>Lite</strong>）ではレビューを 隠す / 削除 できません。
+    <a href="subscription.php">Standard 以上にアップグレード</a>すると使えます。
+  </div>
+
   <div class="card card-body mb-3" id="summary"></div>
 
   <div class="table-responsive">
@@ -38,6 +43,10 @@ function say(text, ok) {
 const stars = (n) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
 const ymd = (dt) => String(dt).slice(0, 10);
 
+// プランで 隠す/削除 ができるか (Standard 以上)。サーバーも api/reviews.php で同じ判定。
+const CAN_MODERATE = !!(window.ADMIN_FEATURES && window.ADMIN_FEATURES.reviews_moderate);
+if (!CAN_MODERATE) document.getElementById('planLock').hidden = false;
+
 async function loadAll() {
   const res = await callApi('GET', API + '?all=1');
   if (!res.success) { say(res.error, false); return; }
@@ -53,8 +62,8 @@ async function loadAll() {
       <td>${r.comment ? esc(r.comment) : '<span class="text-muted">（コメントなし）</span>'}</td>
       <td class="text-nowrap">${esc(r.name)}</td>
       <td class="text-nowrap caption">${esc(ymd(r.created_at))}</td>
-      <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-vis="${r.id}" ${r.is_visible ? 'checked' : ''}></div></td>
-      <td><button class="btn btn-sm btn-ghost" data-del="${r.id}">削除</button></td>
+      <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" data-vis="${r.id}" ${r.is_visible ? 'checked' : ''} ${CAN_MODERATE ? '' : 'disabled title="Lite プランでは変更できません"'}></div></td>
+      <td>${CAN_MODERATE ? `<button class="btn btn-sm btn-ghost" data-del="${r.id}">削除</button>` : '<span class="text-muted caption">—</span>'}</td>
     </tr>`).join('') : '<tr><td colspan="6" class="text-muted">まだありません</td></tr>';
 }
 

@@ -46,10 +46,12 @@ include '../includes/admin_header.php';
 
   <!-- ========== 2. 写真 ========== -->
   <h2 class="h5">写真</h2>
+  <div class="table-responsive">
   <table class="table align-middle">
     <thead><tr><th>写真</th><th>説明</th><th>順番</th><th>表示</th><th></th></tr></thead>
     <tbody id="photoList"></tbody>
   </table>
+  </div>
   <form id="photoForm" class="row g-2 mb-5">
     <div class="col-md-5"><label class="btn btn-outline w-100" style="cursor:pointer"><span id="photoFileLabel">写真を選ぶ（端末から）</span><input type="file" name="photofile" accept="image/jpeg,image/png,image/webp" hidden></label></div>
     <div class="col-md-4"><input name="caption" class="form-control" placeholder="説明 (例: 店の外観)"></div>
@@ -58,10 +60,12 @@ include '../includes/admin_header.php';
 
   <!-- ========== 3. お知らせ ========== -->
   <h2 class="h5">お知らせ</h2>
+  <div class="table-responsive">
   <table class="table align-middle">
     <thead><tr><th>タイトル</th><th>期間</th><th>公開</th><th></th></tr></thead>
     <tbody id="newsList"></tbody>
   </table>
+  </div>
   <form id="newsForm" class="card card-body">
     <div class="row g-2">
       <div class="col-md-6"><label class="form-label">タイトル</label><input name="title" class="form-control" required maxlength="100"></div>

@@ -98,9 +98,9 @@
     if (el) el.hidden = true;
   }
 
-  // 「注文」メニューのリンクに 調理待ちの数 を出す
+  // サイドバーの「注文」リンクに 調理待ちの数 を赤バッジで出す
   function setNavCount(n) {
-    const link = document.querySelector('.main-nav a[href="orders.php"]');
+    const link = document.querySelector('.side-nav a[href="orders.php"]');
     if (!link) return;
     let b = link.querySelector('.nav-count');
     if (!n) { if (b) b.remove(); return; }

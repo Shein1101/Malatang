@@ -113,6 +113,68 @@ async function fillFooter() {
 }
 window.addEventListener('load', fillFooter);
 
+// ---- タブのスライド: セグメント型タブの「選んでいる所」を 白いチップが なめらかに移動する ----
+// 対象: .tabs / .ord-seg / .ord-tabs (サイト全体)。中の .is-active な項目の下に <span class="tab-slide"> を置く。
+// ページが タブを作り直して (innerHTML) も、クラスを付け替えても、MutationObserver で位置を直す。
+(function () {
+  const SEL = '.tabs, .ord-seg, .ord-tabs';
+  const prev = new WeakMap();   // 入れ物 → 直前の位置 (作り直し後も そこから スライドさせる)
+
+  // 入れ物の直下の「タブ項目」(インジケーター自身は除く)
+  function items(box) {
+    return [...box.children].filter(el => !el.classList.contains('tab-slide'));
+  }
+
+  function place(box, animate) {
+    const active = items(box).find(el => el.classList.contains('is-active'));
+    let slide = box.querySelector(':scope > .tab-slide');
+    if (!active) { if (slide) slide.style.opacity = '0'; return; }
+
+    // インジケーターが無ければ作る (作り直しで消えたときも)。直前の位置から始めると ジャンプせず スライドする。
+    if (!slide) {
+      slide = document.createElement('span');
+      slide.className = 'tab-slide';
+      box.insertBefore(slide, box.firstChild);
+      const p = prev.get(box);
+      if (p) { slide.style.transition = 'none'; slide.style.transform = p.t; slide.style.width = p.w; slide.style.height = p.h; slide.getBoundingClientRect(); slide.style.transition = ''; }
+      else animate = false;   // はじめの1回は アニメなし
+    }
+
+    // 位置は getBoundingClientRect で正確に (入れ物の枠線ぶんを引く)
+    const br = box.getBoundingClientRect(), ar = active.getBoundingClientRect();
+    const cs = getComputedStyle(box);
+    const x = ar.left - br.left - (parseFloat(cs.borderLeftWidth) || 0);
+    const y = ar.top - br.top - (parseFloat(cs.borderTopWidth) || 0);
+    const w = ar.width + 'px', h = ar.height + 'px', t = `translate(${x}px, ${y}px)`;
+
+    if (!animate) slide.style.transition = 'none';
+    slide.style.opacity = '1';
+    slide.style.width = w; slide.style.height = h; slide.style.transform = t;
+    if (!animate) { slide.getBoundingClientRect(); slide.style.transition = ''; }
+    prev.set(box, { t, w, h });
+  }
+
+  function enhance(box) {
+    if (box._segInit) return;
+    box._segInit = true;
+    place(box, false);
+    const obs = new MutationObserver(() => {
+      obs.disconnect();                 // 自分の書き換えで また呼ばれないように止める
+      place(box, true);
+      obs.observe(box, OBS);
+    });
+    const OBS = { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] };
+    obs.observe(box, OBS);
+  }
+
+  function initAll() { document.querySelectorAll(SEL).forEach(enhance); }
+  const relayout = () => document.querySelectorAll(SEL).forEach(b => place(b, false));
+
+  document.addEventListener('DOMContentLoaded', initAll);
+  window.addEventListener('load', () => { initAll(); requestAnimationFrame(relayout); });
+  window.addEventListener('resize', relayout);
+})();
+
 // ---- showToast: 画面の下に ぽんと出て 4秒で 消える お知らせ (保存・エラーなど) ----
 // どの画面からでも使える: window.showToast('保存しました') / window.showToast('失敗', true)
 window.showToast = function (text, isError) {
