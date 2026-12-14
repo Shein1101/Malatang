@@ -24,8 +24,7 @@ if (empty($isLoginPage)) {
 $adminNav  = [
     'dashboard.php'   => ['ダッシュボード', 'a-dash'],
     'orders.php'      => ['注文', 'a-orders'],
-    'sales.php'       => ['売上', 'a-sales'],      // 月ごとの 売上 [Myat]
-    'home.php'        => ['ホーム編集', 'a-home'],
+    'home.php'        => ['ホーム編集', 'a-home'],   // 売上は ダッシュボードに まとめた (旧 sales.php)
     'menus.php'       => ['メニュー', 'a-menu'],
     'options.php'     => ['スープ・辛さ', 'a-spice'],
     'juices.php'      => ['ジュース', 'a-drink'],

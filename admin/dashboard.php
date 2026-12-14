@@ -1,25 +1,22 @@
 <?php
 // admin/dashboard.php — お店のダッシュボード (owner). Owner: Lin
-// 画面だけ。SQL なし。数字は ../api/dashboard.php、注文は ../api/orders.php、
-// 営業中の切り替えは ../api/store.php。メニュー追加などは 各ページへリンク。
+// 画面だけ。SQL なし。
+//   ・今日の数字 + 売上の推移 + よく売れたメニュー … ../api/dashboard.php
+//   ・月ごとの 売上レポート (毎日の売上 + 最近12か月) … ../api/sales.php  ← 旧「売上」ページを ここに まとめた
+//   ・オーナー名 … ../api/store.php
 $pageTitle = 'ダッシュボード | Chilli 鍋';
 include '../includes/admin_header.php';
 ?>
 
 <style>
-/* ダッシュボード専用の見た目。プロトタイプに寄せる (light のみ)。 */
-/* サイドバーの横 32px から始めて、横幅いっぱいに広げる (中央寄せの箱にしない) */
+/* ダッシュボード専用の見た目 (light のみ)。サイドバーの横 32px から 横幅いっぱい。 */
 .dash-main { max-width: none; width: 100%; padding: 28px 32px 64px; }
 
-/* 上のバー: 検索 + ベル + オーナー。下に 1px の線。 */
+/* 上のバー: ベル + オーナー。下に 1px の線。 */
 .dash-topbar { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.dash-search { flex: 1 1 auto; max-width: 420px; position: relative; }
-.dash-search input { width: 100%; height: 44px; padding: 0 14px 0 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: var(--fs-body) var(--font); }
-.dash-search svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; color: var(--muted); }
 .dash-userbox { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .dash-bell { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .dash-bell svg { width: 20px; height: 20px; }
-.dash-bell .bell-dot { position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--chili); border: 2px solid var(--surface); }
 .dash-ava { display: inline-flex; align-items: center; gap: 9px; }
 .dash-ava .ava-badge { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--chili); color: #fff; font-weight: 700; font-size: 15px; }
 .dash-ava .ava-name { font-weight: 600; font-size: 14px; }
@@ -30,7 +27,6 @@ include '../includes/admin_header.php';
 .dash-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .dash-head .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .dash-head .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-/* 白い枠線ボタン (2次) と 赤いベタ塗りボタン (主) */
 .dash-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 10px; font: 600 14px var(--font); cursor: pointer; white-space: nowrap; }
 .dash-btn.sec { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 .dash-btn.sec:hover { border-color: var(--chili); color: var(--chili); text-decoration: none; }
@@ -63,36 +59,21 @@ include '../includes/admin_header.php';
 .menu-mini .m-sub { font-size: 12px; color: var(--muted); }
 .menu-mini .m-price { margin-left: auto; font: 600 16px var(--font-num); white-space: nowrap; }
 
-/* 注文フィルター: ひとつの灰色の入れ物。白いインジケーターが スライドする (app.js)。 */
-.ord-tabs { position: relative; display: inline-flex; gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
-.ord-tab { position: relative; z-index: 1; border: 0; background: none; padding: 7px 12px; border-radius: 9px; font: 600 13px var(--font); color: var(--muted); cursor: pointer; transition: color .15s; }
-.ord-tab.is-active { color: var(--ink); }
-.ord-tab .tab-count { margin-left: 5px; opacity: .7; font-weight: 500; }
-
-.ord-table { width: 100%; border-collapse: collapse; }
-.ord-table th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.ord-table th.o-st, .ord-table td.o-st { text-align: right; }
-.ord-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
-.ord-table .o-num { font: 600 14px var(--font-num); }
-.ord-table .o-total { font: 600 15px var(--font-num); text-align: right; white-space: nowrap; }
-.ord-table .o-bowl { color: var(--muted); max-width: 320px; }
-/* 状態チップ: やわらかい背景 + こい文字 (色は JS の STATUS で指定) */
-.ochip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+/* 月ごとの 売上レポート の 見出し + 月えらび */
+.rep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.rep-head h2 { font-size: 18px; font-weight: 800; margin: 0; margin-right: auto; }
+.rep-head .month-pick { display: inline-flex; align-items: center; gap: 10px; }
+.rep-head .month-pick b { min-width: 92px; text-align: center; }
 
 @media (max-width: 1023px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .dash-row { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .dash-main { padding: 20px 16px 48px; } .kpi-grid { grid-template-columns: 1fr; } .ord-table .o-bowl { display: none; } .dash-ava .ava-name { display: none; } }
+@media (max-width: 560px) { .dash-main { padding: 20px 16px 48px; } .kpi-grid { grid-template-columns: 1fr; } .dash-ava .ava-name { display: none; } }
 </style>
 
 <main class="dash-main">
-  <!-- ── 上のバー: 検索 + ベル + オーナー ───────────────────────── -->
+  <!-- ── 上のバー: ベル + オーナー ───────────────────────────── -->
   <div class="dash-topbar">
-    <div class="dash-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-      <input id="ordSearch" type="search" placeholder="注文・お客さまを検索…" autocomplete="off">
-    </div>
     <div class="dash-userbox">
-      <!-- ベル: 調理待ちの注文があると 赤い点が出る。押すと注文一覧へ。 -->
-      <a class="dash-bell" href="orders.php" aria-label="お知らせ"><svg><use href="#i-bell"></use></svg><span class="bell-dot" id="bellDot" hidden></span></a>
+      <a class="dash-bell" href="orders.php" aria-label="注文一覧へ"><svg><use href="#i-bell"></use></svg></a>
       <div class="dash-ava"><span class="ava-badge" id="avaInit">店</span><span class="ava-name" id="avaName">店長</span></div>
     </div>
   </div>
@@ -112,7 +93,7 @@ include '../includes/admin_header.php';
 
   <p id="message"></p>
 
-  <!-- ── KPI カード ───────────────────────────────────────── -->
+  <!-- ── KPI カード (今日) ─────────────────────────────────── -->
   <div class="kpi-grid" id="kpiGrid">
     <div class="kpi"><div class="k-label">本日の売上</div><div class="k-value" id="kSales">—</div><div class="k-foot flat" id="kSalesFoot">読み込み中…</div></div>
     <div class="kpi"><div class="k-label">注文数</div><div class="k-value" id="kOrders">—</div><div class="k-foot flat" id="kOrdersFoot"></div></div>
@@ -120,7 +101,7 @@ include '../includes/admin_header.php';
     <div class="kpi"><div class="k-label">残りわずかな具材</div><div class="k-value low" id="kLow">—</div><div class="k-foot flat"><a href="stock.php">在庫をチェック →</a></div></div>
   </div>
 
-  <!-- ── グラフ + メニュー ─────────────────────────────────── -->
+  <!-- ── 売上の推移 (今日/週/月) + よく売れたメニュー ──────────── -->
   <div class="dash-row">
     <div class="panel">
       <div class="panel-head">
@@ -142,22 +123,28 @@ include '../includes/admin_header.php';
     </div>
   </div>
 
-  <!-- ── 注文一覧 ─────────────────────────────────────────── -->
-  <div class="panel">
-    <div class="panel-head">
-      <h2>注文一覧</h2>
-      <div class="ord-tabs" id="ordTabs"></div>
-    </div>
-    <div style="overflow-x:auto">
-      <table class="ord-table">
-        <thead>
-          <tr><th>注文</th><th>お客さま</th><th class="o-bowl">ボウル</th><th>時間</th><th style="text-align:right">合計</th><th class="o-st">状態</th></tr>
-        </thead>
-        <tbody id="ordBody"><tr><td colspan="6" class="caption">読み込み中…</td></tr></tbody>
-      </table>
+  <!-- ── 売上レポート (月ごと) ← 旧「売上」ページ ─────────────── -->
+  <div class="rep-head">
+    <h2>売上レポート</h2>
+    <div class="month-pick" role="group" aria-label="月をえらぶ">
+      <button type="button" class="dash-btn sec" id="prevMonth" aria-label="前の月" style="height:38px;padding:0 12px">←</button>
+      <b id="monthLabel">—</b>
+      <button type="button" class="dash-btn sec" id="nextMonth" aria-label="次の月" style="height:38px;padding:0 12px">→</button>
     </div>
   </div>
+  <div class="dash-row">
+    <section class="panel">
+      <div class="panel-head"><h2>毎日の売上</h2><span class="caption" id="dayNote"></span></div>
+      <div class="chart-box" id="dayChart"><p class="caption">読み込み中…</p></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>最近12か月</h2><span class="caption">棒を押すと その月へ</span></div>
+      <div class="chart-box chart-box-sm" id="monthChart"></div>
+    </section>
+  </div>
 </main>
+
+<div class="chart-tip" id="tip" role="status" hidden></div>
 
 <script>
 // ===== 小さな道具 ====================================================
@@ -186,7 +173,7 @@ function deltaNum(cur, prev, unit) {
 }
 function setFoot(id, d) { const el = document.getElementById(id); el.className = 'k-foot ' + d.cls; el.textContent = d.txt; }
 
-// ===== KPI + グラフ + メニュー (api/dashboard.php) ===================
+// ===== 今日の KPI + 売上の推移 + よく売れたメニュー (api/dashboard.php) =====
 async function loadStats(period) {
   const res = await callApi('GET', `../api/dashboard.php?period=${period || 'today'}`);
   if (!res.success) { say(res.error, false); return; }
@@ -203,38 +190,30 @@ async function loadStats(period) {
   drawTopMenus(d.top_menus);
 }
 
-// なめらかな面グラフを SVG で描く (ライブラリなし)。
-// 横に 5本の目もり線 + 左に ¥目盛り、下に やわらかい赤のぬりつぶし。
+// なめらかな面グラフ (売上の推移)。5本の目もり線 + ¥目盛り + やわらかい赤のぬりつぶし。
 function drawChart(points) {
   const box = document.getElementById('chart');
   if (!points || !points.length) { box.innerHTML = '<p class="caption">データがありません</p>'; return; }
   const W = 640, H = 230, padL = 52, padR = 14, padT = 16, padB = 28;
-  const max = Math.max(1, ...points.map(p => p.sales));   // データが 0 でも 最低 1 の目盛り
+  const max = Math.max(1, ...points.map(p => p.sales));
   const n = points.length;
   const x = (i) => padL + (n === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (n - 1));
   const y = (v) => H - padB - (v / max) * (H - padT - padB);
   const pts = points.map((p, i) => ({ x: x(i), y: y(p.sales) }));
-
-  // 5本の横線 (0,25,50,75,100%) と 左の ¥ラベル
   const grid = [0, .25, .5, .75, 1].map(f => {
     const v = max * f, gy = y(v).toFixed(1);
     return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="var(--line)"/>
             <text x="${padL - 8}" y="${gy}" text-anchor="end" dominant-baseline="middle" font-size="10" fill="var(--muted)">${yen(Math.round(v))}</text>`;
   }).join('');
-
-  // 水平な接線のなめらかカーブ (C で中点を制御点に)
   let line = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const cx = (pts[i].x + pts[i + 1].x) / 2;
     line += ` C ${cx.toFixed(1)} ${pts[i].y.toFixed(1)}, ${cx.toFixed(1)} ${pts[i + 1].y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
   }
   const area = `${line} L ${pts[n - 1].x.toFixed(1)} ${H - padB} L ${pts[0].x.toFixed(1)} ${H - padB} Z`;
-
-  // x ラベル: 今日 (時間ごと 約13点) は 2時間おき、週/月は 間引いて。最後は必ず出す。
   const step = Math.max(1, Math.round(n / 7));
   const xlabels = points.map((p, i) => (i % step === 0 || i === n - 1)
     ? `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(p.label)}</text>` : '').join('');
-
   box.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="売上グラフ">
       <defs><linearGradient id="dashFill" x1="0" y1="0" x2="0" y2="1">
@@ -259,86 +238,104 @@ function drawTopMenus(list) {
     </div>`).join('');
 }
 
-// ===== 注文一覧 (api/orders.php) =====================================
-// 状態ごとの チップ色 (やわらかい背景 bg + こい文字 fg) — プロトタイプの配色
-const STATUS = {
-  pending:   { label: '調理待ち',     bg: '#FCEFD9', fg: '#8A5300' },
-  confirmed: { label: '受付済',       bg: '#FBE3E0', fg: '#9E2620' },
-  preparing: { label: '調理中',       bg: '#FCEFD9', fg: '#8A5300' },
-  ready:     { label: '出来上がり',   bg: '#E2F0E0', fg: '#2F6B2B' },
-  completed: { label: '受け渡し完了', bg: '#EEEAE6', fg: '#4F4842' },
-  cancelled: { label: 'キャンセル',   bg: '#EEEAE6', fg: '#4F4842' },
-};
-const TABS = [
-  { key: 'all',       label: 'すべて',     match: () => true },
-  { key: 'pending',   label: '調理待ち',   match: o => o.status === 'pending' },
-  { key: 'ready',     label: '出来上がり', match: o => o.status === 'ready' },
-  { key: 'completed', label: '完了',       match: o => o.status === 'completed' },
-];
-let allOrders = [];
-let curTab = 'all';
-let curSearch = '';
+// ===== 月ごとの 売上レポート (api/sales.php) — 旧「売上」ページから =====
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+let month = new URLSearchParams(location.search).get('month') || null;
+let lastSales = null;   // 表示中の月のデータ (レポート出力・リサイズで 使う)
+const ymLabel = (ym) => { const [y, m] = ym.split('-'); return `${y}年${Number(m)}月`; };
+const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-// ボウルを短い1行にする: メニュー · 辛さ · 具材(先頭いくつか)
-function bowlSummary(o) {
-  if (!o.bowls || !o.bowls.length) return (o.drinks && o.drinks.length) ? 'ドリンクのみ' : '—';
-  const b = o.bowls[0];
-  const added = (b.items || []).filter(it => it.action === 'added').map(it => it.ingredient_name);
-  let parts = [b.menu_name];
-  if (b.spice_name) parts.push(b.spice_name);
-  if (added.length) parts.push(added.slice(0, 3).join('、') + (added.length > 3 ? '…' : ''));
-  let s = parts.join(' · ');
-  if (o.bowls.length > 1) s += ` 他${o.bowls.length - 1}杯`;
-  return s;
+// 棒グラフ (Myat の 売上ページと同じ)。points = [{ key, label, value, title, sub }]
+function barChart(points, { width = 760, height = 220, onClick = null, activeKey = null, tickEvery = 1 } = {}) {
+  const W = Math.max(320, Math.round(width)), H = height, padL = 52, padR = 8, padT = 12, padB = 26;
+  const max = Math.max(1, ...points.map(p => p.value));
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const bw = iw / points.length;
+  const barW = Math.max(3, Math.min(28, bw - Math.max(2, bw * 0.3)));
+  const y = (v) => padT + ih - (v / top) * ih;
+  let g = '';
+  for (let v = 0; v <= top; v += step) {
+    g += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" class="grid${v === 0 ? ' base' : ''}"/>`;
+    g += `<text x="${padL - 8}" y="${y(v) + 4}" class="axis" text-anchor="end">${v >= 10000 ? (v / 10000) + '万' : v.toLocaleString()}</text>`;
+  }
+  points.forEach((p, i) => {
+    const cx = padL + bw * i + bw / 2, x = cx - barW / 2;
+    const h = (p.value / top) * ih;
+    g += `<rect class="hit" x="${padL + bw * i}" y="${padT}" width="${bw}" height="${ih}" data-i="${i}"${onClick ? ' tabindex="0"' : ''}/>`;
+    if (p.value > 0) {
+      const r = Math.min(4, barW / 2, h);
+      const yt = padT + ih - h, yb = padT + ih;
+      g += `<path class="bar${p.key === activeKey ? ' is-active' : ''}" d="M${x},${yb} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + barW - r} Q${x + barW},${yt} ${x + barW},${yt + r} V${yb} Z"/>`;
+    }
+    if (i % tickEvery === 0 || i === points.length - 1) {
+      g += `<text x="${cx}" y="${H - 8}" class="axis${p.key === activeKey ? ' is-active' : ''}" text-anchor="middle">${esc(p.label)}</text>`;
+    }
+  });
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="bar-svg" role="img" aria-label="棒グラフ">${g}</svg>`;
+  return { svg, bind(box) {
+    const tip = document.getElementById('tip');
+    box.querySelectorAll('.hit').forEach(r => {
+      const p = points[Number(r.dataset.i)];
+      const show = () => {
+        tip.innerHTML = `<b>${esc(p.title)}</b><span>${yen(p.value)}</span><span class="caption">${esc(p.sub)}</span>`;
+        tip.hidden = false;
+        const rect = r.getBoundingClientRect();
+        tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, rect.left + rect.width / 2 - tip.offsetWidth / 2)) + 'px';
+        tip.style.top = (rect.top + window.scrollY - tip.offsetHeight - 6) + 'px';
+        r.classList.add('is-hover');
+      };
+      const hide = () => { tip.hidden = true; r.classList.remove('is-hover'); };
+      r.addEventListener('mouseenter', show); r.addEventListener('focus', show);
+      r.addEventListener('mouseleave', hide); r.addEventListener('blur', hide);
+      if (onClick) {
+        r.addEventListener('click', () => { hide(); onClick(p); });
+        r.addEventListener('keydown', (e) => { if (e.key === 'Enter') { hide(); onClick(p); } });
+      }
+    });
+  } };
+}
+function niceStep(max) {
+  const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
 }
 
-function renderTabs() {
-  document.getElementById('ordTabs').innerHTML = TABS.map(t => {
-    const n = allOrders.filter(t.match).length;
-    return `<button type="button" class="ord-tab${curTab === t.key ? ' is-active' : ''}" data-tab="${t.key}">${t.label}<span class="tab-count">${n}</span></button>`;
-  }).join('');
+// 表示中の データから 2つの棒グラフを かく (リサイズでも 呼ぶ)
+function renderSalesCharts(d) {
+  const dayPts = d.days.map(x => {
+    const dt = new Date(x.date + 'T00:00:00');
+    return { key: x.date, label: String(dt.getDate()), value: x.total,
+             title: `${dt.getMonth() + 1}/${dt.getDate()}（${WD[dt.getDay()]}）`, sub: `${x.orders}件` };
+  });
+  const dayBox = document.getElementById('dayChart');
+  const dc = barChart(dayPts, { width: dayBox.clientWidth, height: 240, tickEvery: 5 });
+  dayBox.innerHTML = dc.svg; dc.bind(dayBox);
+
+  const monPts = d.months.map(x => ({ key: x.month, label: Number(x.month.slice(5)) + '月', value: x.total, title: ymLabel(x.month), sub: `${x.orders}件` }));
+  const monBox = document.getElementById('monthChart');
+  const mc = barChart(monPts, { width: monBox.clientWidth, height: 220, activeKey: d.month, onClick: (p) => { month = p.key; loadSales(); } });
+  monBox.innerHTML = mc.svg; mc.bind(monBox);
 }
 
-function renderOrders() {
-  const tab = TABS.find(t => t.key === curTab) || TABS[0];
-  const word = curSearch.trim();
-  let rows = allOrders.filter(tab.match);
-  if (word) rows = rows.filter(o =>
-    (o.customer_name || '').includes(word) || bowlSummary(o).includes(word) || (o.order_number || '').includes(word));
-
-  const body = document.getElementById('ordBody');
-  if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="caption">該当する注文はありません</td></tr>'; return; }
-  body.innerHTML = rows.slice(0, 30).map(o => {
-    const st = STATUS[o.status] || { label: o.status, bg: '#EEEAE6', fg: '#4F4842' };
-    const time = String(o.created_at || '').slice(11, 16);
-    return `<tr>
-      <td class="o-num">${esc(o.order_number || ('#' + o.id))}</td>
-      <td>${esc(o.customer_name || 'ゲスト')}</td>
-      <td class="o-bowl">${esc(bowlSummary(o))}</td>
-      <td>${esc(time)}</td>
-      <td class="o-total">${yen(o.total_price)}</td>
-      <td class="o-st"><span class="ochip" style="background:${st.bg};color:${st.fg}">${esc(st.label)}</span></td>
-    </tr>`;
-  }).join('');
-}
-
-async function loadOrders() {
-  const res = await callApi('GET', '../api/orders.php?status=all');
+async function loadSales() {
+  const res = await callApi('GET', '../api/sales.php' + (month ? '?month=' + month : ''));
   if (!res.success) { say(res.error, false); return; }
-  allOrders = res.data || [];
-  renderTabs();
-  renderOrders();
-  // 調理待ちの注文があれば ベルに赤い点を出す
-  const pending = allOrders.filter(o => o.status === 'pending').length;
-  document.getElementById('bellDot').hidden = pending === 0;
-}
+  const d = res.data;
+  lastSales = d;
+  month = d.month;
+  history.replaceState(null, '', '?month=' + month);
+  document.getElementById('monthLabel').textContent = ymLabel(month);
+  document.getElementById('nextMonth').disabled = month >= thisMonth();
 
-document.getElementById('ordTabs').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-tab]');
-  if (!b) return;
-  curTab = b.dataset.tab; renderTabs(); renderOrders();
-});
-document.getElementById('ordSearch').addEventListener('input', (e) => { curSearch = e.target.value; renderOrders(); });
+  const best = d.days.reduce((a, b) => (b.total > a.total ? b : a), d.days[0]);
+  document.getElementById('dayNote').textContent = best && best.total
+    ? `いちばん多い日：${Number(best.date.slice(8))}日（${yen(best.total)}）` : 'この月の 売上は まだありません';
+
+  renderSalesCharts(d);
+}
 
 // ===== オーナー表示 (api/store.php の店名) ===========================
 // 営業中/準備中 の切り替えは サイドバー下のカード (admin_header.php) に移した。
@@ -351,30 +348,32 @@ async function loadShop() {
   }
 }
 
-// ===== レポート出力: 今日の注文を CSV で (画面にある注文から作る) ======
+// ===== レポート出力: 表示中の月の 毎日の売上を CSV で ==================
 document.getElementById('exportBtn').addEventListener('click', () => {
-  const today = new Date().toISOString().slice(0, 10);
-  const rows = allOrders.filter(o => String(o.created_at || '').slice(0, 10) === today);
-  if (!rows.length) { say('今日の注文はまだありません', false); return; }
-  const head = ['注文番号', 'お客さま', '合計', '状態', '日時'];
-  const csv = [head.join(',')].concat(rows.map(o => [
-    o.order_number || ('#' + o.id),
-    (o.customer_name || 'ゲスト').replace(/[",\n]/g, ' '),
-    o.total_price,
-    (STATUS[o.status] || {}).label || o.status,
-    o.created_at,
-  ].map(v => `"${String(v)}"`).join(','))).join('\r\n');
+  if (!lastSales || !lastSales.days.some(x => x.orders)) { say('この月の売上はまだありません', false); return; }
+  const head = ['日付', '注文数', '売上'];
+  const csv = [head.join(',')].concat(
+    lastSales.days.map(x => [x.date, x.orders, x.total].map(v => `"${String(v)}"`).join(','))
+  ).join('\r\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });  // BOM で Excel 文字化け防止
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `chilli-orders-${today}.csv`;
+  a.download = `chilli-sales-${lastSales.month}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 });
 
+// ===== 月をえらぶ ===================================================
+document.getElementById('prevMonth').addEventListener('click', () => { month = shiftMonth(month || thisMonth(), -1); loadSales(); });
+document.getElementById('nextMonth').addEventListener('click', () => { month = shiftMonth(month || thisMonth(), 1); loadSales(); });
+
+// 幅が かわったら 棒グラフを かきなおす (表示中のデータから。API は 呼ばない)
+let resizeT = null;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (lastSales) renderSalesCharts(lastSales); }, 250); });
+
 // ===== 起動 =========================================================
 document.getElementById('periodSel').addEventListener('change', (e) => loadStats(e.target.value));
-window.addEventListener('load', () => { loadStats('today'); loadOrders(); loadShop(); });
+window.addEventListener('load', () => { loadStats('today'); loadSales(); loadShop(); });
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

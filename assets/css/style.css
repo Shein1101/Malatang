@@ -240,7 +240,7 @@ textarea.input { height: auto; padding-block: 12px; border-radius: var(--radius)
 .chip.is-selected .caption, .chip[aria-pressed="true"] .caption { color: inherit; opacity: .8; }
 
 /* タブ = セグメント型: ひとつの入れ物の中で、選んだものが白く浮く (app.js が白いインジケーターをスライドさせる) */
-.tabs { position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; max-width: 100%; margin-bottom: 16px;
+.tabs { position: relative; display: flex; width: fit-content; flex-wrap: wrap; gap: 4px; max-width: 100%; margin-bottom: 16px;
   padding: 5px; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; }
 .tab { position: relative; z-index: 1; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
   min-height: 36px; padding: 0 14px; font: 600 13px var(--font); color: var(--muted);
