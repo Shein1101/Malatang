@@ -5,6 +5,9 @@
 //   GET  ?id=12        本人 / admin → 注文1つ (payment.php 用)
 //   GET                admin → 注文一覧  (?status=all で終わった注文も)
 //   PUT  ?id=12        admin → ステータスを変える { status }
+//                        受付:     { status: "confirmed", prep_minutes: 15 }  → 出来上がり予定 = 今 + 15分
+//                        キャンセル: { status: "cancelled", cancel_reason: "品切れ" }
+//                        時間調整: { eta_add: 5 }  → 出来上がり予定を 5分 のばす (受付済みの注文だけ)
 // 注文履歴 (自分の過去の注文) は Lin の api/history.php。
 
 require __DIR__ . '/../includes/db.php';
@@ -14,12 +17,12 @@ require __DIR__ . '/../includes/cart.php';
 $method = require_method('GET', 'POST', 'PUT', 'DELETE');
 
 // 注文ステータス: 次に進めるのはどれか (admin/orders.php のボタンと同じ)
-// お店の主な操作: 「出来上がり」(ready) → 「受け渡し完了」(completed)。
-// それに加えて、渡す前ならキャンセルもできる (キャンセル一覧に入る / 在庫は戻る)。
-// confirmed / preparing は昔のデータ用 (あっても ready に進められる)。
+// [Myat] Uber Eats のように: 新しい注文は まず お店が「受付」(調理時間を決める) か「キャンセル」(理由つき) する。
+//   新規 (pending) → 受付 (confirmed = 調理中、ready_eta = 出来上がり予定) → 出来上がり (ready) → 受け渡し完了 (completed)
+// 渡す前ならキャンセルもできる (キャンセル一覧に入る / 在庫は戻る)。preparing は昔のデータ用。
 const NEXT_STATUS = [
-    'pending'   => ['ready', 'cancelled'],      // 調理待ち → 出来上がり / キャンセル
-    'confirmed' => ['ready', 'cancelled'],      // (旧データ)
+    'pending'   => ['confirmed', 'cancelled'],  // 新規 → 受付 / キャンセル
+    'confirmed' => ['ready', 'cancelled'],      // 受付済 (調理中) → 出来上がり / キャンセル
     'preparing' => ['ready', 'cancelled'],      // (旧データ)
     'ready'     => ['completed', 'cancelled'],  // 出来上がり → 受け渡し完了 / キャンセル
     'completed' => [],
@@ -144,6 +147,8 @@ function attach_bowls(PDO $pdo, array $orders): array {
             'payment_status' => $o['payment_status'],
             'payment_method' => $o['payment_method'] ?? 'mock_card',
             'status'         => $o['status'],
+            'ready_eta'      => $o['ready_eta'] ?? null,       // 出来上がり予定 (受付のとき お店が決める) [Myat]
+            'cancel_reason'  => $o['cancel_reason'] ?? null,   // お店の キャンセル理由
             'order_type'     => $o['order_type'] ?? 'takeout',
             'note'           => $o['note'],
             'allergy_note'   => $o['allergy_note'] ?? null,
@@ -478,13 +483,57 @@ if ($cur === false) {
     send_error('注文が見つかりません', 404);
 }
 $old = $cur['status'];
+
+// ---- 時間調整 [Myat]: { eta_add: 5 } → 出来上がり予定を のばす (ステータスは そのまま) ----
+if ($new === '' && array_key_exists('eta_add', $in)) {
+    $add = filter_var($in['eta_add'], FILTER_VALIDATE_INT, ['options' => ['min_range' => -30, 'max_range' => 60]]);
+    if ($add === false || $add === 0) {
+        $pdo->rollBack();
+        send_error('のばす時間は -30〜60分 で 選んでください', 400);
+    }
+    if (!in_array($old, ['confirmed', 'preparing'], true)) {
+        $pdo->rollBack();
+        send_error('受付済み（調理中）の注文だけ 時間を変えられます', 400);
+    }
+    // 予定がない (古いデータ) ときは 今から。早めても 今より前には しない
+    $pdo->prepare(
+        'UPDATE orders SET ready_eta = GREATEST(NOW(), COALESCE(ready_eta, NOW()) + INTERVAL ? MINUTE) WHERE id = ?'
+    )->execute([$add, $id]);
+    $pdo->commit();
+    $eta = $pdo->prepare('SELECT ready_eta FROM orders WHERE id = ?');
+    $eta->execute([$id]);
+    send_json(['id' => $id, 'status' => $old, 'ready_eta' => $eta->fetchColumn()]);
+}
+
 if (!in_array($new, NEXT_STATUS[$old] ?? [], true)) {
     $pdo->rollBack();
     send_error('このステータスには変えられません', 400);
 }
 
+// 受付: 調理時間 (分) を決める → 出来上がり予定 = 今 + その時間 [Myat]
+$prep = null;
+if ($new === 'confirmed') {
+    $prep = filter_var($in['prep_minutes'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 120]]);
+    if ($prep === false) {
+        $pdo->rollBack();
+        send_error('調理時間（1〜120分）を選んでください', 400);
+    }
+}
+// キャンセル理由 (なくてもよい。100文字まで)
+$reason = null;
+if ($new === 'cancelled' && isset($in['cancel_reason'])) {
+    $reason = mb_substr(trim((string) $in['cancel_reason']), 0, 100);
+    if ($reason === '') $reason = null;
+}
+
 $pdo->prepare('SET @current_user_id = ?')->execute([current_user_id()]);   // 誰が変えたか (trigger が記録)
 $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?')->execute([$new, $id]);
+if ($prep !== null) {
+    $pdo->prepare('UPDATE orders SET ready_eta = NOW() + INTERVAL ? MINUTE WHERE id = ?')->execute([$prep, $id]);
+}
+if ($new === 'cancelled') {
+    $pdo->prepare('UPDATE orders SET cancel_reason = ? WHERE id = ?')->execute([$reason, $id]);
+}
 
 // 代金引換(COD): 受け渡し完了のときに その場で支払い → 支払済にする
 if ($new === 'completed' && $cur['payment_method'] === 'cod' && $cur['payment_status'] !== 'paid') {

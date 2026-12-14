@@ -23,7 +23,7 @@ if ($method === 'GET') {
 
     // 1. お店の情報 (1行だけ)
     $s = $pdo->query('SELECT store_name, description, address, phone, line_url, instagram_url, x_url,
-                             opening_hours, is_open, banner_url, max_custom_ingredients, plan
+                             opening_hours, is_open, banner_url, max_custom_ingredients, min_custom_price, plan
                       FROM store_settings WHERE id = 1')->fetch();
     $store = $s ? [
         'store_name'    => $s['store_name'],
@@ -37,6 +37,7 @@ if ($method === 'GET') {
         'is_open'       => (bool) $s['is_open'],
         'banner_url'    => $s['banner_url'],
         'max_custom_ingredients' => (int) $s['max_custom_ingredients'],
+        'min_custom_price'       => (int) $s['min_custom_price'],      // 自分で作る: 1杯の最低金額 (0 = 制限なし)
         'plan'          => $s['plan'],
         'plan_features' => plan_features($s['plan']),
     ] : null;
@@ -148,7 +149,7 @@ if ($type === '') {
         'store_name' => 'text', 'description' => 'text', 'address' => 'text', 'phone' => 'text',
         'line_url' => 'text', 'instagram_url' => 'text', 'x_url' => 'text',
         'opening_hours' => 'text', 'is_open' => 'bool', 'banner_url' => 'text',
-        'max_custom_ingredients' => 'int', 'plan' => 'text',
+        'max_custom_ingredients' => 'int', 'min_custom_price' => 'int', 'plan' => 'text',
     ]);
     send_json(['updated' => true]);
 }

@@ -49,7 +49,10 @@ const render = {
     const discount = d.promoBadge ? `<span class="hh-discount">${esc(d.promoBadge)}</span>` : '';
     const art = b.image_url
       ? `<div class="b-photo"><img src="${esc(b.image_url)}" alt="" onerror="this.closest('.b-photo').remove()"></div>`
-      : `<div class="b-art">${bowlSVG({ seed: 11, rim: '#F7F1E8', steam: true })}</div>`;
+      // お店が画像を入れていないとき: 麻辣湯の写真 (読めなければ 絵の どんぶり) [Myat]
+      //   ハートのどんぶりの写真を 背景いっぱいに (左が あいているので 文字は左) [Zan]
+      : `<div class="b-photo b-photo-heart"><img src="../assets/images/hero-heart.jpg" alt="ハート型のどんぶりに入った麻辣湯"
+           onerror="this.closest('.b-photo').remove()"></div>`;
     const custom = d.customMenu && d.customMenu.is_available ? d.customMenu : null;
     const dishes = d.menus.filter(m => !m.is_custom).length;
     const stats = [[dishes, 'メニュー'], [d.soups.length, 'スープ'], [d.spices.length, '辛さ']]
@@ -73,7 +76,7 @@ const render = {
               <h2>好きな具材で、<br>一から。</h2>
               <p>スープ・辛さ・具材を ぜんぶ自分で。</p>
               <span class="b-from">${yen(custom.price)}<small>から</small></span>
-              <div class="b-art2">${bowlSVG({ seed: 21, rim: '#FFFFFF' })}</div>
+              <div class="b-art2 b-art2-scene"><img src="../assets/images/build-bowl.jpg?v=2" alt="ハートのどんぶりの麻辣湯" onerror="this.parentElement.classList.remove('b-art2-scene');this.parentElement.innerHTML=bowlSVG({ seed: 21, rim: '#FFFFFF' })"></div>
             </a>` : ''}
             ${stats ? `<div class="b-tile b-stats">${stats}</div>` : ''}
           </div>
@@ -272,3 +275,23 @@ async function loadHome() {
 }
 
 window.addEventListener('load', loadHome);
+
+// 「おすすめのメニュー」を 自動で新しくする [Myat]
+//   お店が admin でメニューを OFF にしたり 具材が品切れになったら、再読み込みなしで グレー (売り切れ) にする。
+//   3秒ごと (別のタブを見ているあいだは止める) / タブに戻ったとき。スクロールの位置は そのまま。
+let lastMenuHtml = null;
+async function refreshMenuCards() {
+  const track = document.getElementById('menuTrack');
+  if (!track || document.hidden) return;
+  const res = await callApi('GET', '../api/menus.php');
+  if (!res.success) return;                       // 失敗: いまの表示のまま
+  const html = res.data.filter(m => !m.is_custom).slice(0, 10).map(menuCard).join('');
+  if (lastMenuHtml === null) { lastMenuHtml = track.innerHTML; }
+  if (html === lastMenuHtml) return;              // 変わっていなければ 作り直さない (写真がちらつかない)
+  lastMenuHtml = html;
+  const x = track.scrollLeft;
+  track.innerHTML = html;
+  track.scrollLeft = x;
+}
+setInterval(refreshMenuCards, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMenuCards(); });

@@ -1,9 +1,9 @@
 <?php
 // api/payments.php — 支払い (モック = 本物のお金は動かない). Owner: Zan (FEAT-15)
-//   POST  本人 → { order_id, card_last4? }  → { payment_id, payment_status: "paid" }
+//   POST  本人 → { order_id, card_last4?, card_brand? }  → { payment_id, payment_status: "paid" }
 //
 // 支払い方法は注文に保存ずみ (orders.payment_method):
-//   mock_card … カード。下4けただけ送る。テスト: 0002 は失敗。
+//   mock_card … カード。下4けたと ブランド (visa/mastercard/jcb/amex) だけ送る。本物のカード番号も 通る (請求はしない)。
 //   paypay    … PayPay (モック)。いつも成功。
 //   cod       … 代金引換。オンライン決済なし → この API は使わない (400)。
 // カード番号は全部送らない・保存しない (本物のサービスでも、カード番号は自分で持たないのが基本)。
@@ -61,7 +61,14 @@ if ($method === 'mock_card') {
         $pdo->rollBack();
         send_error('カード番号を確認してください', 400);
     }
-    $ok = $last4 !== '0002';   // テスト用: 0002 だけ失敗
+    // 使えるブランド (画面 public/payment.php の BRANDS と同じ)。番号のチェック (桁数・Luhn・期限) は 画面でする
+    $brand = (string) ($in['card_brand'] ?? '');
+    if (!in_array($brand, ['visa', 'mastercard', 'jcb', 'amex'], true)) {
+        $pdo->rollBack();
+        send_error('このカードは使えません（VISA・Mastercard・JCB・AMEX が使えます）', 400);
+    }
+    // [Myat] 前は「下4けた 0002 は いつも失敗」(テスト用) だったが、本物のカードで 0002 の人も いるので やめた
+    $ok = true;
     $save_last4 = $last4;
 } else {   // paypay
     $ok = true;                // PayPay (モック) はいつも成功

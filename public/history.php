@@ -27,7 +27,7 @@ function esc(s) {
 
 const STATUS = {
   pending:   ['受付待ち', 'badge-received'],
-  confirmed: ['受付済',   'badge-received'],
+  confirmed: ['調理中',   'badge-cooking'],   // お店が 受付した [Myat]
   preparing: ['調理中',   'badge-cooking'],
   ready:     ['受取待ち', 'badge-cooking'],
   completed: ['受取済',   'badge-done'],
@@ -69,6 +69,23 @@ function payLine(o) {
   return '';
 }
 
+// お店の状況 (Uber Eats のように): 受付待ち / 出来上がり予定 / 出来上がり / キャンセル理由 [Myat]
+function statusNote(o) {
+  if (o.status === 'pending') {
+    return '<p class="order-note">🕐 お店の受付を待っています…</p>';
+  }
+  if ((o.status === 'confirmed' || o.status === 'preparing') && o.ready_eta) {
+    return `<p class="order-note is-on">👨‍🍳 お店が受付しました。<b>${String(o.ready_eta).slice(11, 16)}</b> ごろ出来上がり予定です。</p>`;
+  }
+  if (o.status === 'ready') {
+    return `<p class="order-note is-on">✅ 出来上がりました！${o.order_type === 'delivery' ? 'まもなく お届けします。' : 'お店で お受け取りください。'}</p>`;
+  }
+  if (o.status === 'cancelled') {
+    return `<p class="order-note is-cancel">この注文は お店が キャンセルしました${o.cancel_reason ? `（理由：${esc(o.cancel_reason)}）` : ''}。</p>`;
+  }
+  return '';
+}
+
 function orderCard(o) {
   const [label, cls] = STATUS[o.status] || [o.status, 'badge-received'];
   return `
@@ -83,6 +100,7 @@ function orderCard(o) {
           <div class="caption mt-1">${o.order_type === 'delivery' ? '🛵 配達' : '🏪 店頭'}</div>
         </div>
       </div>
+      ${statusNote(o)}
       <ul class="list">${o.bowls.map(bowlRow).join('')}</ul>
       ${o.drinks && o.drinks.length ? `<ul class="list">${o.drinks.map(d =>
         `<li class="flex-wrap"><div class="caption">🥤 ${esc(d.name)} ×${d.quantity}</div><span class="ms-auto">${yen(d.line_total)}</span></li>`).join('')}</ul>` : ''}
@@ -110,8 +128,12 @@ async function loadHistory() {
       </div>`;
     return;
   }
-  list.innerHTML = res.data.map(orderCard).join('');
+  const html = res.data.map(orderCard).join('');
+  if (html !== lastHistoryHtml) { list.innerHTML = html; lastHistoryHtml = html; }   // 変わったときだけ 作り直す
 }
+// お店が 受付 / 出来上がり / キャンセル したら すぐ わかるように 15秒ごとに 新しくする [Myat]
+let lastHistoryHtml = null;
+setInterval(() => { if (!document.hidden) loadHistory(); }, 15000);
 
 document.getElementById('list').addEventListener('click', async function (e) {
   const btn = e.target.closest('button');

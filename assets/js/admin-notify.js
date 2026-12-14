@@ -41,7 +41,8 @@
 
   // ヘッダーの 音ボタン (🔇 = 止められている / 🔔 = ON)
   function renderSoundBtn() {
-    const box = document.querySelector('.admin-header .header-icons');
+    // 新しいデザイン (サイドバー) では .side-foot、古いデザインでは ヘッダーの .header-icons
+    const box = document.querySelector('.admin-side .side-foot') || document.querySelector('.admin-header .header-icons');
     if (!box || !audioCtx) return;
     let b = document.getElementById('soundBtn');
     if (!b) {
@@ -100,7 +101,7 @@
 
   // サイドバーの「注文」リンクに 調理待ちの数 を赤バッジで出す
   function setNavCount(n) {
-    const link = document.querySelector('.side-nav a[href="orders.php"]');
+    const link = document.querySelector('.side-nav a[href="orders.php"], .main-nav a[href="orders.php"]');
     if (!link) return;
     let b = link.querySelector('.nav-count');
     if (!n) { if (b) b.remove(); return; }
@@ -159,6 +160,7 @@
       store.set(KEY_NEW, store.get(KEY_NEW, []).map(Number).filter(x => x !== Number(id)));
     },
     check,
+    beep: playBeep,   // 注文一覧の「新しい注文」ポップアップが 受付まで 鳴らす [Myat]
   };
 
   // 別のタブで確認したら、こちらのタブも合わせる
